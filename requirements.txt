@@ -1,0 +1,5 @@
+streamlit
+PyJWT
+httpx
+pydantic>=2,<3
+pytest

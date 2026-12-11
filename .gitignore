@@ -1,0 +1,20 @@
+# Secretos y datos locales
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.jks
+# Dependencias y compilación
+__pycache__/
+.pytest_cache/
+.venv/
+node_modules/
+target/
+build/
+dist/
+*.class
+# Editores
+.idea/
+.vscode/
+.DS_Store
