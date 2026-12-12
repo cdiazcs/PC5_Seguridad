@@ -1,8 +1,7 @@
 # Análisis del paper
-
-- Referencia y enlace:
-- Pregunta de investigación:
-- Metodología:
-- Hallazgos (página/sección):
-- Limitaciones:
-- Relación con nuestra solución:
+- **Referencia y enlace:** J. Yang et al., "Token Time Bomb: Evaluating JWT Implementations for Vulnerability Discovery," NDSS, 2026.
+- **Pregunta de investigación:** ¿Qué tan vulnerables son las librerías de JWT más populares a ataques de manipulación de tokens (alg confusion, firma nula)?
+- **Metodología:** Análisis estático y dinámico (fuzzing) sobre N librerías en diferentes lenguajes...
+- **Hallazgos (página/sección):** Sección 4.2 (pág. 5) indica que X% de las librerías aceptan por defecto el algoritmo 'none' si no se configura explícitamente...
+- **Limitaciones:** El estudio solo cubre librerías open-source...
+- **Relación con nuestra solución:** Nuestro `secure.py` mitiga esto forzando `algorithms=["HS256"]` en el `jwt.decode`, eliminando la posibilidad de confusión de algoritmos.
