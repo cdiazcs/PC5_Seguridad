@@ -1,4 +1,4 @@
-"""Pruebas de la Fase III: escenarios experimentales SIM-01 a SIM-07 (sin política defensiva)."""
+"""Pruebas de los escenarios SIM-01 a SIM-07 (sin política defensiva)."""
 
 from __future__ import annotations
 

@@ -1,8 +1,7 @@
-"""Fase III: catálogo cerrado de escenarios experimentales (SIM-01 a SIM-07) y su orquestación.
+"""Escenarios SIM-01 a SIM-07: la consulta de catálogos SIN política de destinos.
 
-Representa una consulta de catálogos de proveedores SIN política de destinos, para observar
-cuándo se rompe el límite de confianza. Solo acepta identificadores SIM-xx predefinidos:
-nunca URLs ni destinos libres. Todo ocurre sobre la infraestructura simulada de la Fase II.
+Muestran cuándo se rompe el límite de confianza. Solo aceptan identificadores SIM-xx predefinidos,
+nunca URLs, y todo ocurre sobre el DNS y el HTTP simulados.
 """
 
 from __future__ import annotations

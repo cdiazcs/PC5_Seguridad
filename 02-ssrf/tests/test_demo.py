@@ -1,4 +1,4 @@
-"""Pruebas de la interfaz Streamlit del módulo SSRF (Fase VI) con streamlit.testing.v1.AppTest.
+"""Pruebas de la interfaz Streamlit del módulo SSRF con streamlit.testing.v1.AppTest.
 
 AppTest ejecuta el script en el mismo proceso, sin navegador ni servidor: la guarda de red de
 conftest.py sigue activa durante todas estas pruebas.

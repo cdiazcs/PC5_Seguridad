@@ -1,4 +1,4 @@
-"""Pruebas de la infraestructura experimental SSRF (Fase II): DNS simulado, HTTP simulado y aislamiento."""
+"""Pruebas de la infraestructura experimental SSRF: DNS simulado, HTTP simulado y aislamiento."""
 
 from __future__ import annotations
 

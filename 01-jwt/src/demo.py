@@ -45,6 +45,7 @@ CSS = """
 
 
 def render():
+    # Configuramos el estilo y la cabecera del módulo.
     st.markdown(CSS, unsafe_allow_html=True)
     st.markdown(
         '<div class="jwt-hdr"><h2>DON BIGOTE — JWT (JSON Web Tokens) Security Lab</h2>'

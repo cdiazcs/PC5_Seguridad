@@ -104,6 +104,7 @@ class TransporteInstrumentado(httpx.MockTransport):
         self.historial: list[EventoHttp] = []
 
     def _manejar(self, request: httpx.Request) -> httpx.Response:
+        # Toda solicitud pasa por aquí y queda registrada; nunca sale a la red.
         if request.url.scheme not in ESQUEMAS_SOPORTADOS:
             raise ErrorTransporte(f"esquema no soportado en el entorno simulado: {request.url.scheme}")
         resolucion = request.extensions.get(EXTENSION_RESOLUCION)

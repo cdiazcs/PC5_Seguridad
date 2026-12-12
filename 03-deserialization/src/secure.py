@@ -121,12 +121,14 @@ def parse_product_json(raw: str) -> Product:
         encoded = raw.encode("utf-8")
     except UnicodeEncodeError as exc:
         raise _rechazo("La entrada no es texto UTF-8 válido", "codificacion", SINTACTICO, "Codificación UTF-8") from exc
-    if len(encoded) > MAX_INPUT_BYTES:  # bytes UTF-8, no caracteres
+    # Comprobamos el tamaño del JSON en bytes UTF-8, no en caracteres.
+    if len(encoded) > MAX_INPUT_BYTES:
         raise _rechazo(f"La entrada supera el límite de {MAX_INPUT_BYTES} bytes", "tamano_excedido", SEGURIDAD,
                        "Tamaño en bytes")
 
     if not raw.strip():
         raise _rechazo("La entrada está vacía", "entrada_vacia", SINTACTICO, "Parser JSON estricto")
+    # El parser rechaza claves duplicadas, números enormes y NaN mientras lee.
     try:
         payload: Any = json.loads(raw, object_pairs_hook=_sin_duplicados, parse_int=_entero_acotado,
                                   parse_float=_real_finito, parse_constant=_constante_no_estandar)
@@ -150,6 +152,7 @@ def parse_product_json(raw: str) -> Product:
             "tipo_arbitrario", SEGURIDAD, "Marcadores de tipo",
         )
 
+    # Validamos los datos del producto con el esquema cerrado.
     try:
         product = Product.model_validate(payload)
     except ValidationError as exc:

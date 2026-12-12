@@ -1,4 +1,4 @@
-"""Fase V: experimentos oficiales SSRF-01 a SSRF-06 sobre la política defensiva de secure.py.
+"""Experimentos oficiales SSRF-01 a SSRF-06 sobre la política defensiva de secure.py.
 
 Uso directo (regenera evidencias/resultados_ssrf.csv y .json):
     python 02-ssrf/src/experiments.py
@@ -174,6 +174,7 @@ def ejecutar_experimento(id_experimento: str) -> ResultadoExperimento:
     if not isinstance(id_experimento, str) or id_experimento not in EXPERIMENTOS:
         raise EscenarioDesconocidoError(f"experimento no registrado: {id_experimento!r}")
     experimento = EXPERIMENTOS[id_experimento]
+    # Cada experimento corre en un entorno simulado nuevo.
     resultado = consultar_proveedor_seguro(experimento.entrada, experimento.crear_entorno(), etiqueta=experimento.id)
     return ResultadoExperimento(experimento, resultado, comparar(experimento, resultado))
 
@@ -184,7 +185,7 @@ def ejecutar_todos() -> tuple[ResultadoExperimento, ...]:
 
 @dataclass(frozen=True)
 class Comparacion:
-    """Misma entrada sin política (Fase III) y con política (Fase IV)."""
+    """Misma entrada sin política (scenarios.py) y con política (secure.py)."""
 
     nombre: str
     entrada: str
@@ -217,6 +218,7 @@ _PARES = (
 def comparar_con_fase_iii() -> tuple[Comparacion, ...]:
     """Ejecuta cada par sin política / con política y devuelve las métricas medidas."""
     comparaciones = []
+    # Recorremos los pares con la misma entrada y DNS estándar.
     for nombre, sim, entrada, referencia, nota in _PARES:
         sin = ejecutar_escenario(sim)
         con = (ejecutar_experimento(referencia).resultado if referencia in EXPERIMENTOS
@@ -230,7 +232,7 @@ def comparar_con_fase_iii() -> tuple[Comparacion, ...]:
     return tuple(comparaciones)
 
 
-# SSRF-03 no tiene par medible en la Fase III: sin pinning, el transporte clasifica por host y no vería la IP restringida.
+# SSRF-03 no tiene par sin política: ese flujo no fija la IP y clasificaría el destino por su nombre.
 NOTA_SSRF_03 = ("SSRF-03 no se compara con la Fase III: el flujo sin política no fija la IP resuelta y el "
                 "transporte lo clasificaría por nombre de host, por lo que la medición no sería equivalente.")
 
@@ -289,7 +291,7 @@ def resumir(resultados: tuple[ResultadoExperimento, ...],
     )
 
 
-# --- Exportación (reutilizable por la interfaz de la Fase VI) ---
+# --- Exportación (también la usa la interfaz) ---
 
 COLUMNAS_CSV = (
     "id", "escenario", "decision_esperada", "decision_observada", "dns_esperado", "dns_observado",

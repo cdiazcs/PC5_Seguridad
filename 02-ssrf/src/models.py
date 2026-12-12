@@ -74,7 +74,7 @@ class Producto:
         # Falla con KeyError/ValueError si falta un campo o el tipo de café no existe.
         precio, stock = float(datos["precio_kg_soles"]), float(datos["stock_kg"])
         if not (math.isfinite(precio) and math.isfinite(stock)) or precio <= 0 or stock < 0:
-            raise ValueError("precio o stock fuera de rango")  # G4: NaN, infinito o negativos
+            raise ValueError("precio o stock fuera de rango")  # NaN, infinito o negativos
         return cls(
             id=str(datos["id"]),
             nombre=str(datos["nombre"]),
@@ -167,7 +167,7 @@ class ContadoresExperimento:
 
 
 class DecisionExperimental(str, Enum):
-    """Desenlace observado de un escenario de la Fase III (sin política defensiva)."""
+    """Desenlace observado de un escenario sin política defensiva (scenarios.py)."""
 
     RESPUESTA_OBTENIDA = "respuesta_obtenida"
     REDIRECCION_NO_SEGUIDA = "redireccion_no_seguida"
@@ -227,7 +227,7 @@ class ResultadoEscenario:
 
 
 class DecisionSegura(str, Enum):
-    """Desenlace de una consulta bajo la política defensiva (Fase IV)."""
+    """Desenlace de una consulta bajo la política defensiva (secure.py)."""
 
     ACEPTADA = "aceptada"
     IDENTIFICADOR_NO_AUTORIZADO = "identificador_no_autorizado"
@@ -248,7 +248,7 @@ class ControlSeguridad(str, Enum):
     CLASIFICACION_DESTINO = "clasificacion_destino"
     RANGO_IP = "rango_ip"
     PINNING_MODELADO = "pinning_modelado"
-    FAIL_CLOSED_TRANSPORTE = "fail_closed_transporte"  # G4: timeout o error de conexión simulados
+    FAIL_CLOSED_TRANSPORTE = "fail_closed_transporte"  # timeout o error de conexión simulados
     CONTROL_REDIRECCIONES = "control_redirecciones"
     VALIDACION_RESPUESTA = "validacion_respuesta"
 

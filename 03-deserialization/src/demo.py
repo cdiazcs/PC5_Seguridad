@@ -54,6 +54,7 @@ ICONO = {"completada": "✅ Completada", "rechazo": "⛔ Rechazó la operación"
 
 
 def render():
+    # Configuramos el estilo y la cabecera del módulo.
     st.markdown(CSS, unsafe_allow_html=True)
     st.markdown(
         '<div class="des-hdr"><h2>DON BIGOTE — Insecure Deserialization Lab</h2>'
@@ -234,6 +235,7 @@ def _importacion():
     raw = st.text_area("JSON del producto", height=200, key="des_json",
                        help=f"Máximo {MAX_INPUT_BYTES} bytes UTF-8. Solo datos: name, sku, price, quantity.")
     if st.button("Validar y importar", key="des_btn_importar", type="primary"):
+        # El producto solo se muestra si superó todas las etapas.
         try:
             product = parse_product_json(raw)
         except DeserializationError as exc:

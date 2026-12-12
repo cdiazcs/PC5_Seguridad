@@ -1,4 +1,4 @@
-"""Pruebas complementarias de la política de deserialización (Fase G3). Las seis oficiales siguen en test_modulo_3.py."""
+"""Pruebas complementarias de la política de deserialización. Las seis oficiales siguen en test_modulo_3.py."""
 
 import ast
 import copy
@@ -125,7 +125,7 @@ def test_valores_no_finitos(literal):
 
 
 def test_entero_gigante_controlado():
-    # Antes de G3 lanzaba ValueError no controlado (límite de conversión de enteros de Python).
+    # El validador original lanzaba un ValueError no controlado (límite de conversión de enteros de Python).
     raw = '{"name":"Café","sku":"CAFE-001","price":1.5,"quantity":' + "9" * 5000 + "}"
     assert rechazo(raw).codigo == "numero_excesivo"
 

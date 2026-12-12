@@ -1,0 +1,12 @@
+# Tema común de la plataforma (colores de Café Don Bigote) y opciones locales.
+[theme]
+primaryColor = "#9C5A24"
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F3F0E7"
+textColor = "#251E16"
+
+[client]
+toolbarMode = "minimal"
+
+[browser]
+gatherUsageStats = false

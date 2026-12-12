@@ -1,4 +1,4 @@
-"""Pruebas del orquestador de experimentos oficiales (Fase V, src/experiments.py)."""
+"""Pruebas del orquestador de experimentos oficiales (src/experiments.py)."""
 
 from __future__ import annotations
 

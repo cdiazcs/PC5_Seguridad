@@ -1,8 +1,4 @@
-"""Fase VI: funciones puras que preparan datos para la interfaz (sin Streamlit).
-
-Separadas de demo.py para poder probarlas sin el runtime de Streamlit. No contienen
-política de seguridad: solo leen resultados producidos por experiments.py, secure.py y scenarios.py.
-"""
+"""Funciones puras que preparan datos para la interfaz; no usan Streamlit ni deciden nada de seguridad."""
 
 from __future__ import annotations
 
@@ -68,6 +64,7 @@ def _superadas(r: ResultadoSeguro) -> list[bool]:
 def estado_etapas(r: ResultadoSeguro) -> list[tuple[str, str]]:
     """Cada etapa visual como completada, la que rechazó, o no ejecutada."""
     estados, rechazo_asignado = [], False
+    # Solo una etapa puede marcarse como la que rechazó.
     for (nombre, controles), ocurrio in zip(ETAPAS_VISUALES, _superadas(r)):
         if ocurrio:
             estados.append((nombre, COMPLETADA))
@@ -148,6 +145,7 @@ _COMANDO_MODULO = "$ .venv/Scripts/python -m pytest 02-ssrf/tests/ -v"
 
 def leer_evidencia_pytest(directorio: Path = DIRECTORIO_EVIDENCIAS) -> dict[str, str] | None:
     """Última evidencia registrada de pytest del módulo (archivo, fecha y línea de resumen)."""
+    # Tomamos la evidencia más reciente que incluya el comando del módulo.
     for archivo in sorted(directorio.glob("fase_*_pytest.txt"), reverse=True):
         lineas = archivo.read_text(encoding="utf-8", errors="replace").splitlines()
         if _COMANDO_MODULO not in lineas:

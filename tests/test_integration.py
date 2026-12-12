@@ -166,13 +166,13 @@ def test_cambio_repetido_entre_modulos(app):
 
 def test_resultados_de_un_modulo_no_aparecen_en_otro(app):
     ir(app, "des")
-    app.radio(key="des_seccion").set_value("Importación segura de productos").run()  # G3: importación en su sección
+    app.radio(key="des_seccion").set_value("Importación segura de productos").run()  # la importación tiene su propia sección
     boton(app, "Validar y importar").click().run()
     assert "Producto aceptado" in textos(app)
 
     ir(app, "jwt")
     assert "Producto aceptado" not in textos(app) and "CAFE-001" not in textos(app)
-    app.radio(key="jwt_seccion").set_value("Validación y contramedidas").run()  # G2: sin campo para pegar tokens
+    app.radio(key="jwt_seccion").set_value("Validación y contramedidas").run()  # solo tokens generados por el laboratorio
     boton(app, "Generar Token").click().run()
     token = app.session_state["jwt_token"]
     boton(app, "Validar Token").click().run()
@@ -182,7 +182,7 @@ def test_resultados_de_un_modulo_no_aparecen_en_otro(app):
         contenido = textos(ir(app, nombre))
         assert token not in contenido and "Token VÁLIDO" not in contenido and "Producto aceptado" not in contenido
     claves = list(app.session_state.keys())  # estado de usuario y widgets con clave explícita
-    assert all(k.startswith(("ssrf_", "jwt_", "des_")) for k in claves), claves  # cada módulo con estado usa su prefijo
+    assert all(k.startswith(("ssrf_", "jwt_", "des_", "grupal_")) for k in claves), claves  # cada módulo con estado usa su prefijo
 
 
 def test_operaciones_sin_conexiones_externas(app, red_bloqueada):

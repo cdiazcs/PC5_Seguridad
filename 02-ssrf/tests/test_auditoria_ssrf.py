@@ -1,4 +1,4 @@
-"""Fase G4: regresiones de los defectos reproducidos, sensibilidad de los experimentos y consolidación."""
+"""Auditoría SSRF: regresiones de defectos reproducidos, sensibilidad de los experimentos y consolidación."""
 
 from __future__ import annotations
 
@@ -34,7 +34,7 @@ def criterios_fallidos(exp_id: str) -> set[str]:
     return {v.criterio for v in ex.ejecutar_experimento(exp_id).verificaciones if not v.cumple}
 
 
-# --- C2: variantes IPv4/IPv6 (defecto reproducido en G4) ---
+# --- C2: variantes IPv4/IPv6 (defecto reproducido en la auditoría) ---
 
 @pytest.mark.parametrize("ip", ["::ffff:127.0.0.1", "::ffff:10.20.30.40", "::ffff:169.254.169.254",
                                 "::ffff:192.168.0.1", "::", "64:ff9b::a14:1e28", "64:ff9b:1::a14:1e28",
@@ -53,7 +53,7 @@ def test_g4_02_ips_de_documentacion_siguen_representando_proveedores(ip):
     assert con_ip(ip).aceptada
 
 
-# --- C5: fallos operativos (defectos reproducidos en G4) ---
+# --- C5: fallos operativos (defectos reproducidos en la auditoría) ---
 
 @pytest.mark.parametrize("error", [httpx.ReadTimeout("t"), httpx.ConnectTimeout("t"), httpx.ConnectError("c")])
 def test_g4_03_fallo_de_transporte_se_atribuye_al_control_correcto(monkeypatch, error):
@@ -80,6 +80,22 @@ def test_g4_04_catalogo_con_valores_invalidos_se_rechaza(monkeypatch, campo, val
     r = secure.consultar_proveedor_seguro("PRV-A")
     assert r.decision is DecisionSegura.RESPUESTA_INESPERADA and r.control is ControlSeguridad.VALIDACION_RESPUESTA
     assert r.catalogo is None
+
+
+# Rangos especiales y respuestas enormes (pendientes documentados que luego se corrigieron).
+@pytest.mark.parametrize("ip", ["100.64.0.1", "224.0.0.1", "240.0.0.1", "255.255.255.255", "fec0::1", "ff02::1"])
+def test_g6_01_rangos_especiales_se_bloquean_antes_del_transporte(ip):
+    r = con_ip(ip)
+    assert r.control is ControlSeguridad.RANGO_IP and r.contadores.solicitudes_http == 0
+
+
+def test_g6_02_respuesta_demasiado_grande_se_descarta(monkeypatch):
+    datos = CATALOGO_A.to_dict()
+    datos["relleno"] = "x" * (secure.MAX_RESPUESTA_BYTES + 1)
+    monkeypatch.setitem(mock_services.RUTAS, RUTA_A, lambda: httpx.Response(200, json=datos))
+    r = secure.consultar_proveedor_seguro("PRV-A")
+    assert r.decision is DecisionSegura.RESPUESTA_INESPERADA and r.catalogo is None
+    assert "bytes" in r.motivo and r.contadores.solicitudes_http == 1
 
 
 # --- C4: redirecciones de cualquier tipo ---

@@ -131,6 +131,11 @@ def _verificar_claims(payload: dict) -> None:
     role = payload.get("role")
     if not isinstance(role, str) or role not in MATRIZ_PERMISOS:
         raise TokenInvalidoError("Rol desconocido en el token", "rol_desconocido")
+    # Las fechas deben ser números JSON (RFC 7519 §2, NumericDate); PyJWT acepta "123" como texto.
+    for claim in ("exp", "nbf", "iat"):
+        valor = payload.get(claim)
+        if claim in payload and (isinstance(valor, bool) or not isinstance(valor, (int, float))):
+            raise TokenInvalidoError(f"El claim {claim} debe ser numérico", "claim_invalido")
 
 
 def validate_token(token: str, required_role: str = None) -> dict:
@@ -138,6 +143,7 @@ def validate_token(token: str, required_role: str = None) -> dict:
     Valida estrictamente el token.
     Retorna el payload si es válido, o lanza una excepción con el motivo.
     """
+    # Primero la forma y la cabecera; después la firma y los claims.
     _verificar_formato(token)
     _verificar_cabecera(token)
     try:
@@ -196,6 +202,7 @@ def verificar_rol(payload: dict, required_role: str) -> None:
 
 def autorizar(payload: dict, permiso: str) -> str:
     """Comprueba un permiso sobre una identidad YA autenticada; deniega por defecto ante dudas."""
+    # Comprobamos los permisos del usuario con la matriz del laboratorio.
     if permiso not in PERMISOS:
         raise AccesoDenegadoError(f"Permiso desconocido: {permiso}", "permiso_desconocido")
     rol = payload.get("role") if isinstance(payload, dict) else None

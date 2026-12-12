@@ -1,12 +1,8 @@
-"""Fase IV: política defensiva SSRF para la consulta de catálogos de proveedores.
+"""Política defensiva SSRF para consultar catálogos de proveedores de café.
 
-Fundamento (papers/ANALISIS.md):
-- allowlist de identificadores y destinos fijados por el servidor (Wessels et al. 2024, H9; OWASP Caso 1);
-- validación de la resolución DNS: clasificación del modelo + rangos prohibidos (H6, D2);
-- pinning modelado: la solicitud viaja asociada a la resolución validada y no se resuelve dos veces;
-- redirecciones rechazadas sin seguirlas (H7, H11, D3);
-- fail-closed con mensajes genéricos (D4).
-El pinning es una propiedad del modelo simulado: MockTransport no abre sockets ni hace TLS.
+Controles: allowlist de identificadores, destino fijo del servidor, una sola resolución DNS validada,
+pinning modelado, redirecciones rechazadas y respuesta validada. El pinning es del modelo simulado:
+MockTransport no abre sockets ni hace TLS.
 """
 
 from __future__ import annotations
@@ -42,15 +38,19 @@ from .models import (
 ESQUEMAS_PERMITIDOS = frozenset({"https"})
 PUERTOS_PERMITIDOS = frozenset({443})
 
-# Rangos que nunca se contactan aunque el modelo los clasifique bien (lista mínima de OWASP + 0/8 y ::1).
+# Rangos que nunca se contactan aunque el modelo los clasifique bien.
 RANGOS_PROHIBIDOS = tuple(
     ipaddress.ip_network(red)
     for red in (
         "0.0.0.0/8", "10.0.0.0/8", "127.0.0.0/8", "169.254.0.0/16", "172.16.0.0/12",
         "192.168.0.0/16", "::/128", "::1/128", "fc00::/7", "fe80::/10",
-        "64:ff9b::/96", "64:ff9b:1::/48",  # G4: NAT64 (tabla de OWASP) traduce a IPv4 internas
+        "64:ff9b::/96", "64:ff9b:1::/48",  # NAT64 traduce a IPv4 internas
+        "100.64.0.0/10", "224.0.0.0/4", "240.0.0.0/4",  # espacio compartido, multicast, reservado y broadcast
+        "fec0::/10", "ff00::/8",  # site-local antiguo y multicast IPv6
     )
 )
+
+MAX_RESPUESTA_BYTES = 64 * 1024  # un catálogo real del laboratorio ocupa menos de 1 KB
 
 
 @dataclass(frozen=True)
@@ -68,7 +68,7 @@ class DestinoConfiable:
         return f"{self.esquema}://{self.host}{self.ruta}"
 
 
-# Allowlist propia de la política; independiente del registro experimental de la Fase III.
+# Allowlist de proveedores: el usuario elige el identificador y el servidor fija el destino.
 POLITICA_PROVEEDORES: MappingProxyType[str, DestinoConfiable] = MappingProxyType({
     d.proveedor_id: d
     for d in (
@@ -96,6 +96,7 @@ def validar_identificador(proveedor_id: object,
                           politica: MappingProxyType[str, DestinoConfiable] = POLITICA_PROVEEDORES,
                           ) -> DestinoConfiable | None:
     """Coincidencia exacta con la allowlist; URLs, tipos raros o espacios no coinciden."""
+    # Buscamos el proveedor registrado; cualquier otra cosa no coincide.
     if not isinstance(proveedor_id, str):
         return None
     return politica.get(proveedor_id)
@@ -130,7 +131,7 @@ def ip_en_rango_prohibido(ip: str) -> bool:
         direccion = ipaddress.ip_address(ip)
     except ValueError:
         return True
-    # G4: ::ffff:a.b.c.d y 6to4 llevan una IPv4 dentro; se evalúan ambas formas.
+    # ::ffff:a.b.c.d y 6to4 llevan una IPv4 dentro; revisamos ambas formas.
     embebida = getattr(direccion, "ipv4_mapped", None) or getattr(direccion, "sixtofour", None)
     return any(d in red for d in (direccion, embebida) if d is not None for red in RANGOS_PROHIBIDOS)
 
@@ -138,6 +139,7 @@ def ip_en_rango_prohibido(ip: str) -> bool:
 def validar_resolucion(destino: DestinoConfiable,
                        resultado: ResultadoResolucion) -> tuple[ControlSeguridad, str] | None:
     """Comprueba identidad, clasificación del modelo y rango de la IP resuelta."""
+    # Validamos la dirección antes de permitir cualquier conexión.
     if resultado.nombre != destino.host:
         return ControlSeguridad.CLASIFICACION_DESTINO, "la resolución no corresponde al host configurado"
     if not resultado.clase.es_autorizado:
@@ -226,7 +228,7 @@ def consultar_proveedor_seguro(
     except ErrorTransporte as error:
         return cerrar(DecisionSegura.RESPUESTA_INESPERADA, ControlSeguridad.PINNING_MODELADO,
                       f"el transporte rechazó la solicitud ({type(error).__name__})", resolucion=resolucion)
-    except httpx.HTTPError as error:  # G4: timeout o conexión fallida no son decisiones del pinning
+    except httpx.HTTPError as error:  # timeout o conexión fallida: cerramos sin reintentar
         return cerrar(DecisionSegura.SERVICIO_NO_DISPONIBLE, ControlSeguridad.FAIL_CLOSED_TRANSPORTE,
                       f"fallo del transporte ({type(error).__name__}); sin reintentos", resolucion=resolucion)
     _copiar_http(entorno, reg)
@@ -238,6 +240,7 @@ def consultar_proveedor_seguro(
 
     # 9. Interpretación de la respuesta.
     codigo = respuesta.status_code
+    # Evitamos seguir redirecciones: el nuevo destino no fue validado.
     if 300 <= codigo < 400:
         reg.anotar(TipoTraza.CONCEPTUAL, "Seguir la redirección cambiaría el destino ya validado (H7/H11 del paper)")
         return cerrar(DecisionSegura.REDIRECCION_BLOQUEADA, ControlSeguridad.CONTROL_REDIRECCIONES,
@@ -249,6 +252,10 @@ def consultar_proveedor_seguro(
     if codigo != 200:
         return cerrar(DecisionSegura.RESPUESTA_INESPERADA, ControlSeguridad.VALIDACION_RESPUESTA,
                       f"HTTP {codigo} no esperado", codigo, resolucion)
+    # Una respuesta enorme se descarta antes de interpretarla.
+    if len(respuesta.content) > MAX_RESPUESTA_BYTES:
+        return cerrar(DecisionSegura.RESPUESTA_INESPERADA, ControlSeguridad.VALIDACION_RESPUESTA,
+                      f"respuesta de más de {MAX_RESPUESTA_BYTES} bytes", codigo, resolucion)
     try:
         catalogo = Catalogo.from_dict(respuesta.json())
     except (ValueError, KeyError, TypeError):

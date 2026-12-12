@@ -1,4 +1,4 @@
-"""Interfaz Streamlit del módulo SSRF (Fase VI). app.py la carga con runpy.run_path y llama a render()."""
+"""Interfaz Streamlit del módulo SSRF. app.py la carga con runpy.run_path y llama a render()."""
 
 import importlib.util
 import sys
@@ -57,6 +57,7 @@ ICONO_TIPO = {"Aceptación": "✅", "Bloqueo de seguridad": "⛔", "Fallo operat
 
 
 def render():
+    # Configuramos el estilo y la cabecera del módulo.
     st.markdown(CSS, unsafe_allow_html=True)
     st.markdown(
         '<div class="ssrf-hdr"><h2>DON BIGOTE — SSRF Security Lab</h2>'

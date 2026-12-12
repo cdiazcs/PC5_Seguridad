@@ -1,4 +1,4 @@
-"""Pruebas complementarias de la política JWT (Fase G2). Las seis oficiales siguen en test_modulo_1.py."""
+"""Pruebas complementarias de la política JWT. Las seis oficiales siguen en test_modulo_1.py."""
 
 import csv
 import json
@@ -79,7 +79,7 @@ def test_07_rol_desconocido_se_rechaza_aunque_la_firma_sea_valida(rol):
 
 @pytest.mark.parametrize("requerido", ["gerente", "", "ADMIN"])
 def test_08_rol_requerido_desconocido_deniega_por_defecto(requerido):
-    # Antes de G2 required_role="gerente" concedía acceso a un empleado.
+    # El validador original concedía acceso a un empleado con required_role="gerente".
     with pytest.raises(AccesoDenegadoError) as info:
         secure.validate_token(secure.create_token(role="admin"), required_role=requerido)
     assert info.value.codigo == "rol_requerido_desconocido"
@@ -146,6 +146,12 @@ def test_15_expiracion_y_nbf():
     assert codigo_de(firmar(exp=AHORA - 1)) == "expirado"  # leeway=0: sin tolerancia
     assert codigo_de(firmar(nbf=AHORA + 600)) == "no_vigente"
     assert secure.validate_token(firmar(nbf=AHORA - 60))["role"] == "empleado"  # nbf ya cumplido
+
+
+@pytest.mark.parametrize("claims", [{"exp": str(AHORA + 600)}, {"iat": str(AHORA)}, {"nbf": str(AHORA - 60)}])
+def test_15b_fechas_como_texto_se_rechazan(claims):
+    # PyJWT convierte "123" en número; RFC 7519 exige NumericDate.
+    assert codigo_de(firmar(claims)) == "claim_invalido"
 
 
 @pytest.mark.parametrize(("alg", "clave"), [

@@ -1,4 +1,4 @@
-"""Pruebas unitarias de la política defensiva SSRF (Fase IV, src/secure.py)."""
+"""Pruebas unitarias de la política defensiva SSRF (src/secure.py)."""
 
 from __future__ import annotations
 
@@ -77,7 +77,7 @@ def test_01_selecciona_proveedor_autorizado():
 
 
 def test_02_rechaza_identificadores_desconocidos():
-    assert "PRV-X" in REGISTRO_PROVEEDORES  # existe en el registro general de la Fase III...
+    assert "PRV-X" in REGISTRO_PROVEEDORES  # existe en el registro de los escenarios sin política...
     for identificador in ("PRV-X", "PRV-Z", "PRV-NO-REGISTRADO"):
         r = consultar_proveedor_seguro(identificador)  # ...pero no en la allowlist de la política
         assert r.decision is DecisionSegura.IDENTIFICADOR_NO_AUTORIZADO

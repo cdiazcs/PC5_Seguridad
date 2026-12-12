@@ -126,6 +126,7 @@ EXPERIMENTOS = MappingProxyType({e.id: e for e in (
 
 def evaluar(token, permiso: str) -> tuple[str, bool, bool | None, str, str]:
     """Ejecuta autenticación y autorización reales; devuelve (decisión, authn, authz, motivo, código)."""
+    # Primero verificamos que el token sea válido y solo después revisamos el permiso.
     try:
         payload = validate_token(token)
     except TokenInvalidoError as e:
@@ -228,6 +229,7 @@ def fila_csv(r: ResultadoJWT) -> dict:
 
 
 def exportar(directorio: Path = DIRECTORIO_EVIDENCIAS) -> tuple[Path, Path]:
+    # Guardamos los resultados de los seis experimentos en CSV y JSON.
     resultados = ejecutar_todos()
     momento = datetime.now(timezone.utc).isoformat(timespec="seconds")
     ruta_csv, ruta_json = directorio / "resultados_jwt.csv", directorio / "resultados_jwt.json"

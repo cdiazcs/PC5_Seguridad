@@ -1,4 +1,4 @@
-"""Pruebas oficiales SSRF-01 a SSRF-06 (Fase V): ejecutan la política real de secure.py.
+"""Pruebas oficiales SSRF-01 a SSRF-06: ejecutan la política real de secure.py.
 
 Los valores esperados se escriben aquí, tomados de papers/ANALISIS.md §4.1, y se comparan con lo medido.
 """

@@ -209,6 +209,7 @@ def resumir(resultados) -> dict:
 
 
 def exportar(directorio: Path = DIRECTORIO_EVIDENCIAS) -> tuple[Path, Path]:
+    # Guardamos los resultados de los seis experimentos en CSV y JSON.
     resultados = ejecutar_todos()
     ruta_csv, ruta_json = directorio / "resultados_des.csv", directorio / "resultados_des.json"
     with ruta_csv.open("w", newline="", encoding="utf-8") as f:
