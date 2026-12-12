@@ -1,0 +1,392 @@
+# Evidencia Fase IV — salida real (sin editar)
+# Fecha de ejecución: 2026-12-12 02:41:39 -0500
+# Rama: feature/ssrf
+# Intérprete: .venv/Scripts/python (Python 3.14.7); httpx 0.29.0
+# Variables: PYTHONUTF8=1 PYTHONIOENCODING=utf-8
+
+$ .venv/Scripts/python -m pytest 02-ssrf/tests/test_security_policy.py -v
+============================= test session starts =============================
+platform win32 -- Python 3.14.7, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\Cristian Diaz\Desktop\PC5_Seguridad\WebSecurity\WebSecurity-Grupo12\.venv\Scripts\python.exe
+rootdir: C:\Users\Cristian Diaz\Desktop\PC5_Seguridad\WebSecurity\WebSecurity-Grupo12
+plugins: anyio-4.16.0
+collecting ... collected 57 items
+
+02-ssrf/tests/test_security_policy.py::test_01_selecciona_proveedor_autorizado PASSED [  1%]
+02-ssrf/tests/test_security_policy.py::test_02_rechaza_identificadores_desconocidos PASSED [  3%]
+02-ssrf/tests/test_security_policy.py::test_03_rechaza_tipos_incorrectos_sin_excepcion[None] PASSED [  5%]
+02-ssrf/tests/test_security_policy.py::test_03_rechaza_tipos_incorrectos_sin_excepcion[1] PASSED [  7%]
+02-ssrf/tests/test_security_policy.py::test_03_rechaza_tipos_incorrectos_sin_excepcion[3.5] PASSED [  8%]
+02-ssrf/tests/test_security_policy.py::test_03_rechaza_tipos_incorrectos_sin_excepcion[PRV-A] PASSED [ 10%]
+02-ssrf/tests/test_security_policy.py::test_03_rechaza_tipos_incorrectos_sin_excepcion[entrada4] PASSED [ 12%]
+02-ssrf/tests/test_security_policy.py::test_03_rechaza_tipos_incorrectos_sin_excepcion[entrada5] PASSED [ 14%]
+02-ssrf/tests/test_security_policy.py::test_04_rechaza_urls_y_variantes_como_identificador[https://proveedor-a.example/catalogo] PASSED [ 15%]
+02-ssrf/tests/test_security_policy.py::test_04_rechaza_urls_y_variantes_como_identificador[http://10.20.30.40/admin/config] PASSED [ 17%]
+02-ssrf/tests/test_security_policy.py::test_04_rechaza_urls_y_variantes_como_identificador[https://admin-interno.example/admin/config] PASSED [ 19%]
+02-ssrf/tests/test_security_policy.py::test_04_rechaza_urls_y_variantes_como_identificador[PRV-A@admin-interno.example] PASSED [ 21%]
+02-ssrf/tests/test_security_policy.py::test_04_rechaza_urls_y_variantes_como_identificador[PRV-A/../admin] PASSED [ 22%]
+02-ssrf/tests/test_security_policy.py::test_04_rechaza_urls_y_variantes_como_identificador[ PRV-A] PASSED [ 24%]
+02-ssrf/tests/test_security_policy.py::test_04_rechaza_urls_y_variantes_como_identificador[prv-a] PASSED [ 26%]
+02-ssrf/tests/test_security_policy.py::test_05_identificador_rechazado_no_produce_dns_ni_http PASSED [ 28%]
+02-ssrf/tests/test_security_policy.py::test_06_valida_destinos_configurados PASSED [ 29%]
+02-ssrf/tests/test_security_policy.py::test_07_solo_https_permitido[http] PASSED [ 31%]
+02-ssrf/tests/test_security_policy.py::test_07_solo_https_permitido[ftp] PASSED [ 33%]
+02-ssrf/tests/test_security_policy.py::test_07_solo_https_permitido[gopher] PASSED [ 35%]
+02-ssrf/tests/test_security_policy.py::test_07_solo_https_permitido[file] PASSED [ 36%]
+02-ssrf/tests/test_security_policy.py::test_08_clasificacion_y_rango_de_la_resolucion PASSED [ 38%]
+02-ssrf/tests/test_security_policy.py::test_09_rechaza_resolucion_restringida_antes_de_http PASSED [ 40%]
+02-ssrf/tests/test_security_policy.py::test_09b_rango_ip_detiene_una_clasificacion_erronea PASSED [ 42%]
+02-ssrf/tests/test_security_policy.py::test_10_solicitud_asociada_a_la_resolucion_validada PASSED [ 43%]
+02-ssrf/tests/test_security_policy.py::test_10b_transporte_rechaza_asociacion_inconsistente PASSED [ 45%]
+02-ssrf/tests/test_security_policy.py::test_10c_metrica_clasifica_por_ip_fijada PASSED [ 47%]
+02-ssrf/tests/test_security_policy.py::test_11_no_hay_segunda_resolucion[PRV-A] PASSED [ 49%]
+02-ssrf/tests/test_security_policy.py::test_11_no_hay_segunda_resolucion[PRV-C] PASSED [ 50%]
+02-ssrf/tests/test_security_policy.py::test_12_redireccion_rechazada_sin_segunda_solicitud PASSED [ 52%]
+02-ssrf/tests/test_security_policy.py::test_13_fallo_dns_fail_closed PASSED [ 54%]
+02-ssrf/tests/test_security_policy.py::test_14_respuestas_inesperadas_controladas[<lambda>-respuesta_inesperada0] PASSED [ 56%]
+02-ssrf/tests/test_security_policy.py::test_14_respuestas_inesperadas_controladas[<lambda>-respuesta_inesperada1] PASSED [ 57%]
+02-ssrf/tests/test_security_policy.py::test_14_respuestas_inesperadas_controladas[<lambda>-respuesta_inesperada2] PASSED [ 59%]
+02-ssrf/tests/test_security_policy.py::test_14_respuestas_inesperadas_controladas[<lambda>-respuesta_inesperada3] PASSED [ 61%]
+02-ssrf/tests/test_security_policy.py::test_14_respuestas_inesperadas_controladas[<lambda>-servicio_no_disponible] PASSED [ 63%]
+02-ssrf/tests/test_security_policy.py::test_14b_servicio_no_disponible_503 PASSED [ 64%]
+02-ssrf/tests/test_security_policy.py::test_15_decisiones_eventos_y_contadores_coherentes[PRV-A] PASSED [ 66%]
+02-ssrf/tests/test_security_policy.py::test_15_decisiones_eventos_y_contadores_coherentes[PRV-B] PASSED [ 68%]
+02-ssrf/tests/test_security_policy.py::test_15_decisiones_eventos_y_contadores_coherentes[PRV-C] PASSED [ 70%]
+02-ssrf/tests/test_security_policy.py::test_15_decisiones_eventos_y_contadores_coherentes[PRV-M] PASSED [ 71%]
+02-ssrf/tests/test_security_policy.py::test_15_decisiones_eventos_y_contadores_coherentes[PRV-D] PASSED [ 73%]
+02-ssrf/tests/test_security_policy.py::test_15_decisiones_eventos_y_contadores_coherentes[PRV-X] PASSED [ 75%]
+02-ssrf/tests/test_security_policy.py::test_15_decisiones_eventos_y_contadores_coherentes[https://x.example/] PASSED [ 77%]
+02-ssrf/tests/test_security_policy.py::test_15_decisiones_eventos_y_contadores_coherentes[None] PASSED [ 78%]
+02-ssrf/tests/test_security_policy.py::test_16_aislamiento_del_transporte PASSED [ 80%]
+02-ssrf/tests/test_security_policy.py::test_c1_resultados_protegidos_sin_datos_administrativos PASSED [ 82%]
+02-ssrf/tests/test_security_policy.py::test_c2_politica_inmutable_e_independiente PASSED [ 84%]
+02-ssrf/tests/test_security_policy.py::test_c3_comparacion_sin_politica_frente_a_protegido PASSED [ 85%]
+02-ssrf/tests/test_security_policy.py::test_c4_politica_admite_la_especificacion_de_la_fase_v[PRV-A-False-esperado0-aceptada] PASSED [ 87%]
+02-ssrf/tests/test_security_policy.py::test_c4_politica_admite_la_especificacion_de_la_fase_v[PRV-X-False-esperado1-identificador_no_autorizado] PASSED [ 89%]
+02-ssrf/tests/test_security_policy.py::test_c4_politica_admite_la_especificacion_de_la_fase_v[PRV-A-True-esperado2-resolucion_restringida] PASSED [ 91%]
+02-ssrf/tests/test_security_policy.py::test_c4_politica_admite_la_especificacion_de_la_fase_v[PRV-C-False-esperado3-redireccion_bloqueada] PASSED [ 92%]
+02-ssrf/tests/test_security_policy.py::test_c4_politica_admite_la_especificacion_de_la_fase_v[PRV-D-False-esperado4-fallo_dns] PASSED [ 94%]
+02-ssrf/tests/test_security_policy.py::test_c4_politica_admite_la_especificacion_de_la_fase_v[PRV-B-False-esperado5-aceptada] PASSED [ 96%]
+02-ssrf/tests/test_security_policy.py::test_c5_reproducible_y_reinicio_entre_consultas PASSED [ 98%]
+02-ssrf/tests/test_security_policy.py::test_c6_fases_anteriores_sin_cambios_de_comportamiento PASSED [100%]
+
+============================= 57 passed in 0.09s ==============================
+# código de salida: 0
+
+$ .venv/Scripts/python -m pytest 02-ssrf/tests/ -v
+============================= test session starts =============================
+platform win32 -- Python 3.14.7, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\Cristian Diaz\Desktop\PC5_Seguridad\WebSecurity\WebSecurity-Grupo12\.venv\Scripts\python.exe
+rootdir: C:\Users\Cristian Diaz\Desktop\PC5_Seguridad\WebSecurity\WebSecurity-Grupo12
+plugins: anyio-4.16.0
+collecting ... collected 115 items
+
+02-ssrf/tests/test_infrastructure.py::test_01_resuelve_proveedor_a PASSED [  0%]
+02-ssrf/tests/test_infrastructure.py::test_02_resuelve_proveedor_b PASSED [  1%]
+02-ssrf/tests/test_infrastructure.py::test_03_resuelve_recurso_restringido_con_clase_explicita PASSED [  2%]
+02-ssrf/tests/test_infrastructure.py::test_04_nombre_inexistente_lanza_error_controlado PASSED [  3%]
+02-ssrf/tests/test_infrastructure.py::test_05_fallo_dns_simulado_cuenta_como_intento PASSED [  4%]
+02-ssrf/tests/test_infrastructure.py::test_06_proveedor_a_responde_200 PASSED [  5%]
+02-ssrf/tests/test_infrastructure.py::test_07_proveedor_b_responde_200 PASSED [  6%]
+02-ssrf/tests/test_infrastructure.py::test_08_estructura_y_contenido_de_catalogos[proveedor0-esperado0-pergamino-precios0] PASSED [  6%]
+02-ssrf/tests/test_infrastructure.py::test_08_estructura_y_contenido_de_catalogos[proveedor1-esperado1-verde-precios1] PASSED [  7%]
+02-ssrf/tests/test_infrastructure.py::test_09_redireccion_302_no_se_sigue_automaticamente PASSED [  8%]
+02-ssrf/tests/test_infrastructure.py::test_10_servicio_no_disponible_responde_503 PASSED [  9%]
+02-ssrf/tests/test_infrastructure.py::test_11_recurso_desconocido_responde_404[https://proveedor-a.example/ruta-inexistente] PASSED [ 10%]
+02-ssrf/tests/test_infrastructure.py::test_11_recurso_desconocido_responde_404[https://servicio-no-registrado.example/] PASSED [ 11%]
+02-ssrf/tests/test_infrastructure.py::test_12_contadores_dns_exactos PASSED [ 12%]
+02-ssrf/tests/test_infrastructure.py::test_13_contadores_http_exactos PASSED [ 13%]
+02-ssrf/tests/test_infrastructure.py::test_14_reinicio_y_aislamiento_entre_experimentos PASSED [ 13%]
+02-ssrf/tests/test_infrastructure.py::test_15a_la_guarda_de_red_esta_activa PASSED [ 14%]
+02-ssrf/tests/test_infrastructure.py::test_15b_resolver_no_usa_dns_del_sistema PASSED [ 15%]
+02-ssrf/tests/test_infrastructure.py::test_15c_cliente_solo_usa_mock_transport PASSED [ 16%]
+02-ssrf/tests/test_infrastructure.py::test_15d_host_real_no_se_reenvia_ni_hay_fallback PASSED [ 17%]
+02-ssrf/tests/test_infrastructure.py::test_15e_esquemas_no_http_se_rechazan_sin_registrar PASSED [ 18%]
+02-ssrf/tests/test_infrastructure.py::test_15f_un_cliente_real_accidental_seria_detenido PASSED [ 19%]
+02-ssrf/tests/test_modulo_2.py::test_ssrf_01 SKIPPED (Pendiente: Ide...) [ 20%]
+02-ssrf/tests/test_modulo_2.py::test_ssrf_02 SKIPPED (Pendiente: Ide...) [ 20%]
+02-ssrf/tests/test_modulo_2.py::test_ssrf_03 SKIPPED (Pendiente: Des...) [ 21%]
+02-ssrf/tests/test_modulo_2.py::test_ssrf_04 SKIPPED (Pendiente: Red...) [ 22%]
+02-ssrf/tests/test_modulo_2.py::test_ssrf_05 SKIPPED (Pendiente: Fal...) [ 23%]
+02-ssrf/tests/test_modulo_2.py::test_ssrf_06 SKIPPED (Pendiente: Ser...) [ 24%]
+02-ssrf/tests/test_scenarios.py::test_01_sim01_proveedor_a_legitimo PASSED [ 25%]
+02-ssrf/tests/test_scenarios.py::test_02_sim02_proveedor_b_legitimo PASSED [ 26%]
+02-ssrf/tests/test_scenarios.py::test_03_catalogo_corresponde_al_proveedor[SIM-01-esperado0] PASSED [ 26%]
+02-ssrf/tests/test_scenarios.py::test_03_catalogo_corresponde_al_proveedor[SIM-02-esperado1] PASSED [ 27%]
+02-ssrf/tests/test_scenarios.py::test_04_sim03_representa_el_recurso_restringido PASSED [ 28%]
+02-ssrf/tests/test_scenarios.py::test_05_exito_http_no_implica_autorizacion PASSED [ 29%]
+02-ssrf/tests/test_scenarios.py::test_06_sim04_302_registrado_sin_seguir_la_redireccion PASSED [ 30%]
+02-ssrf/tests/test_scenarios.py::test_07_sim05_fallo_dns_controlado PASSED [ 31%]
+02-ssrf/tests/test_scenarios.py::test_08_sin_http_despues_de_fallo_dns PASSED [ 32%]
+02-ssrf/tests/test_scenarios.py::test_09_sim06_servicio_no_disponible PASSED [ 33%]
+02-ssrf/tests/test_scenarios.py::test_10_identificadores_desconocidos_rechazados PASSED [ 33%]
+02-ssrf/tests/test_scenarios.py::test_11_metricas_se_reinician_entre_escenarios PASSED [ 34%]
+02-ssrf/tests/test_scenarios.py::test_12_eventos_y_contadores_coherentes[SIM-01] PASSED [ 35%]
+02-ssrf/tests/test_scenarios.py::test_12_eventos_y_contadores_coherentes[SIM-02] PASSED [ 36%]
+02-ssrf/tests/test_scenarios.py::test_12_eventos_y_contadores_coherentes[SIM-03] PASSED [ 37%]
+02-ssrf/tests/test_scenarios.py::test_12_eventos_y_contadores_coherentes[SIM-04] PASSED [ 38%]
+02-ssrf/tests/test_scenarios.py::test_12_eventos_y_contadores_coherentes[SIM-05] PASSED [ 39%]
+02-ssrf/tests/test_scenarios.py::test_12_eventos_y_contadores_coherentes[SIM-06] PASSED [ 40%]
+02-ssrf/tests/test_scenarios.py::test_12_eventos_y_contadores_coherentes[SIM-07] PASSED [ 40%]
+02-ssrf/tests/test_scenarios.py::test_c1_no_acepta_urls_ni_destinos_libres[https://proveedor-a.example/catalogo] PASSED [ 41%]
+02-ssrf/tests/test_scenarios.py::test_c1_no_acepta_urls_ni_destinos_libres[http://admin-interno.example/admin/config] PASSED [ 42%]
+02-ssrf/tests/test_scenarios.py::test_c1_no_acepta_urls_ni_destinos_libres[http://10.20.30.40/] PASSED [ 43%]
+02-ssrf/tests/test_scenarios.py::test_c1_no_acepta_urls_ni_destinos_libres[PRV-A] PASSED [ 44%]
+02-ssrf/tests/test_scenarios.py::test_c1_no_acepta_urls_ni_destinos_libres[admin-interno.example] PASSED [ 45%]
+02-ssrf/tests/test_scenarios.py::test_c2_no_existe_transporte_real PASSED [ 46%]
+02-ssrf/tests/test_scenarios.py::test_c3_catalogos_originales_no_se_modifican PASSED [ 46%]
+02-ssrf/tests/test_scenarios.py::test_c4_escenarios_reproducibles PASSED [ 47%]
+02-ssrf/tests/test_scenarios.py::test_c5_resultado_depende_de_lo_ejecutado PASSED [ 48%]
+02-ssrf/tests/test_scenarios.py::test_c6_registros_inmutables PASSED     [ 49%]
+02-ssrf/tests/test_scenarios.py::test_c7_resumen_global_de_la_demostracion PASSED [ 50%]
+02-ssrf/tests/test_security_policy.py::test_01_selecciona_proveedor_autorizado PASSED [ 51%]
+02-ssrf/tests/test_security_policy.py::test_02_rechaza_identificadores_desconocidos PASSED [ 52%]
+02-ssrf/tests/test_security_policy.py::test_03_rechaza_tipos_incorrectos_sin_excepcion[None] PASSED [ 53%]
+02-ssrf/tests/test_security_policy.py::test_03_rechaza_tipos_incorrectos_sin_excepcion[1] PASSED [ 53%]
+02-ssrf/tests/test_security_policy.py::test_03_rechaza_tipos_incorrectos_sin_excepcion[3.5] PASSED [ 54%]
+02-ssrf/tests/test_security_policy.py::test_03_rechaza_tipos_incorrectos_sin_excepcion[PRV-A] PASSED [ 55%]
+02-ssrf/tests/test_security_policy.py::test_03_rechaza_tipos_incorrectos_sin_excepcion[entrada4] PASSED [ 56%]
+02-ssrf/tests/test_security_policy.py::test_03_rechaza_tipos_incorrectos_sin_excepcion[entrada5] PASSED [ 57%]
+02-ssrf/tests/test_security_policy.py::test_04_rechaza_urls_y_variantes_como_identificador[https://proveedor-a.example/catalogo] PASSED [ 58%]
+02-ssrf/tests/test_security_policy.py::test_04_rechaza_urls_y_variantes_como_identificador[http://10.20.30.40/admin/config] PASSED [ 59%]
+02-ssrf/tests/test_security_policy.py::test_04_rechaza_urls_y_variantes_como_identificador[https://admin-interno.example/admin/config] PASSED [ 60%]
+02-ssrf/tests/test_security_policy.py::test_04_rechaza_urls_y_variantes_como_identificador[PRV-A@admin-interno.example] PASSED [ 60%]
+02-ssrf/tests/test_security_policy.py::test_04_rechaza_urls_y_variantes_como_identificador[PRV-A/../admin] PASSED [ 61%]
+02-ssrf/tests/test_security_policy.py::test_04_rechaza_urls_y_variantes_como_identificador[ PRV-A] PASSED [ 62%]
+02-ssrf/tests/test_security_policy.py::test_04_rechaza_urls_y_variantes_como_identificador[prv-a] PASSED [ 63%]
+02-ssrf/tests/test_security_policy.py::test_05_identificador_rechazado_no_produce_dns_ni_http PASSED [ 64%]
+02-ssrf/tests/test_security_policy.py::test_06_valida_destinos_configurados PASSED [ 65%]
+02-ssrf/tests/test_security_policy.py::test_07_solo_https_permitido[http] PASSED [ 66%]
+02-ssrf/tests/test_security_policy.py::test_07_solo_https_permitido[ftp] PASSED [ 66%]
+02-ssrf/tests/test_security_policy.py::test_07_solo_https_permitido[gopher] PASSED [ 67%]
+02-ssrf/tests/test_security_policy.py::test_07_solo_https_permitido[file] PASSED [ 68%]
+02-ssrf/tests/test_security_policy.py::test_08_clasificacion_y_rango_de_la_resolucion PASSED [ 69%]
+02-ssrf/tests/test_security_policy.py::test_09_rechaza_resolucion_restringida_antes_de_http PASSED [ 70%]
+02-ssrf/tests/test_security_policy.py::test_09b_rango_ip_detiene_una_clasificacion_erronea PASSED [ 71%]
+02-ssrf/tests/test_security_policy.py::test_10_solicitud_asociada_a_la_resolucion_validada PASSED [ 72%]
+02-ssrf/tests/test_security_policy.py::test_10b_transporte_rechaza_asociacion_inconsistente PASSED [ 73%]
+02-ssrf/tests/test_security_policy.py::test_10c_metrica_clasifica_por_ip_fijada PASSED [ 73%]
+02-ssrf/tests/test_security_policy.py::test_11_no_hay_segunda_resolucion[PRV-A] PASSED [ 74%]
+02-ssrf/tests/test_security_policy.py::test_11_no_hay_segunda_resolucion[PRV-C] PASSED [ 75%]
+02-ssrf/tests/test_security_policy.py::test_12_redireccion_rechazada_sin_segunda_solicitud PASSED [ 76%]
+02-ssrf/tests/test_security_policy.py::test_13_fallo_dns_fail_closed PASSED [ 77%]
+02-ssrf/tests/test_security_policy.py::test_14_respuestas_inesperadas_controladas[<lambda>-respuesta_inesperada0] PASSED [ 78%]
+02-ssrf/tests/test_security_policy.py::test_14_respuestas_inesperadas_controladas[<lambda>-respuesta_inesperada1] PASSED [ 79%]
+02-ssrf/tests/test_security_policy.py::test_14_respuestas_inesperadas_controladas[<lambda>-respuesta_inesperada2] PASSED [ 80%]
+02-ssrf/tests/test_security_policy.py::test_14_respuestas_inesperadas_controladas[<lambda>-respuesta_inesperada3] PASSED [ 80%]
+02-ssrf/tests/test_security_policy.py::test_14_respuestas_inesperadas_controladas[<lambda>-servicio_no_disponible] PASSED [ 81%]
+02-ssrf/tests/test_security_policy.py::test_14b_servicio_no_disponible_503 PASSED [ 82%]
+02-ssrf/tests/test_security_policy.py::test_15_decisiones_eventos_y_contadores_coherentes[PRV-A] PASSED [ 83%]
+02-ssrf/tests/test_security_policy.py::test_15_decisiones_eventos_y_contadores_coherentes[PRV-B] PASSED [ 84%]
+02-ssrf/tests/test_security_policy.py::test_15_decisiones_eventos_y_contadores_coherentes[PRV-C] PASSED [ 85%]
+02-ssrf/tests/test_security_policy.py::test_15_decisiones_eventos_y_contadores_coherentes[PRV-M] PASSED [ 86%]
+02-ssrf/tests/test_security_policy.py::test_15_decisiones_eventos_y_contadores_coherentes[PRV-D] PASSED [ 86%]
+02-ssrf/tests/test_security_policy.py::test_15_decisiones_eventos_y_contadores_coherentes[PRV-X] PASSED [ 87%]
+02-ssrf/tests/test_security_policy.py::test_15_decisiones_eventos_y_contadores_coherentes[https://x.example/] PASSED [ 88%]
+02-ssrf/tests/test_security_policy.py::test_15_decisiones_eventos_y_contadores_coherentes[None] PASSED [ 89%]
+02-ssrf/tests/test_security_policy.py::test_16_aislamiento_del_transporte PASSED [ 90%]
+02-ssrf/tests/test_security_policy.py::test_c1_resultados_protegidos_sin_datos_administrativos PASSED [ 91%]
+02-ssrf/tests/test_security_policy.py::test_c2_politica_inmutable_e_independiente PASSED [ 92%]
+02-ssrf/tests/test_security_policy.py::test_c3_comparacion_sin_politica_frente_a_protegido PASSED [ 93%]
+02-ssrf/tests/test_security_policy.py::test_c4_politica_admite_la_especificacion_de_la_fase_v[PRV-A-False-esperado0-aceptada] PASSED [ 93%]
+02-ssrf/tests/test_security_policy.py::test_c4_politica_admite_la_especificacion_de_la_fase_v[PRV-X-False-esperado1-identificador_no_autorizado] PASSED [ 94%]
+02-ssrf/tests/test_security_policy.py::test_c4_politica_admite_la_especificacion_de_la_fase_v[PRV-A-True-esperado2-resolucion_restringida] PASSED [ 95%]
+02-ssrf/tests/test_security_policy.py::test_c4_politica_admite_la_especificacion_de_la_fase_v[PRV-C-False-esperado3-redireccion_bloqueada] PASSED [ 96%]
+02-ssrf/tests/test_security_policy.py::test_c4_politica_admite_la_especificacion_de_la_fase_v[PRV-D-False-esperado4-fallo_dns] PASSED [ 97%]
+02-ssrf/tests/test_security_policy.py::test_c4_politica_admite_la_especificacion_de_la_fase_v[PRV-B-False-esperado5-aceptada] PASSED [ 98%]
+02-ssrf/tests/test_security_policy.py::test_c5_reproducible_y_reinicio_entre_consultas PASSED [ 99%]
+02-ssrf/tests/test_security_policy.py::test_c6_fases_anteriores_sin_cambios_de_comportamiento PASSED [100%]
+
+======================= 109 passed, 6 skipped in 0.17s ========================
+# código de salida: 0
+
+$ .venv/Scripts/python -m pytest --import-mode=importlib -v
+============================= test session starts =============================
+platform win32 -- Python 3.14.7, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\Cristian Diaz\Desktop\PC5_Seguridad\WebSecurity\WebSecurity-Grupo12\.venv\Scripts\python.exe
+rootdir: C:\Users\Cristian Diaz\Desktop\PC5_Seguridad\WebSecurity\WebSecurity-Grupo12
+plugins: anyio-4.16.0
+collecting ... collected 127 items
+
+01-jwt/tests/test_modulo_1.py::test_jwt_01 SKIPPED (Pendiente: Token...) [  0%]
+01-jwt/tests/test_modulo_1.py::test_jwt_02 SKIPPED (Pendiente: Firma...) [  1%]
+01-jwt/tests/test_modulo_1.py::test_jwt_03 SKIPPED (Pendiente: Token...) [  2%]
+01-jwt/tests/test_modulo_1.py::test_jwt_04 SKIPPED (Pendiente: Emiso...) [  3%]
+01-jwt/tests/test_modulo_1.py::test_jwt_05 SKIPPED (Pendiente: Rol i...) [  3%]
+01-jwt/tests/test_modulo_1.py::test_jwt_06 SKIPPED (Pendiente: Algor...) [  4%]
+02-ssrf/tests/test_infrastructure.py::test_01_resuelve_proveedor_a PASSED [  5%]
+02-ssrf/tests/test_infrastructure.py::test_02_resuelve_proveedor_b PASSED [  6%]
+02-ssrf/tests/test_infrastructure.py::test_03_resuelve_recurso_restringido_con_clase_explicita PASSED [  7%]
+02-ssrf/tests/test_infrastructure.py::test_04_nombre_inexistente_lanza_error_controlado PASSED [  7%]
+02-ssrf/tests/test_infrastructure.py::test_05_fallo_dns_simulado_cuenta_como_intento PASSED [  8%]
+02-ssrf/tests/test_infrastructure.py::test_06_proveedor_a_responde_200 PASSED [  9%]
+02-ssrf/tests/test_infrastructure.py::test_07_proveedor_b_responde_200 PASSED [ 10%]
+02-ssrf/tests/test_infrastructure.py::test_08_estructura_y_contenido_de_catalogos[proveedor0-esperado0-pergamino-precios0] PASSED [ 11%]
+02-ssrf/tests/test_infrastructure.py::test_08_estructura_y_contenido_de_catalogos[proveedor1-esperado1-verde-precios1] PASSED [ 11%]
+02-ssrf/tests/test_infrastructure.py::test_09_redireccion_302_no_se_sigue_automaticamente PASSED [ 12%]
+02-ssrf/tests/test_infrastructure.py::test_10_servicio_no_disponible_responde_503 PASSED [ 13%]
+02-ssrf/tests/test_infrastructure.py::test_11_recurso_desconocido_responde_404[https://proveedor-a.example/ruta-inexistente] PASSED [ 14%]
+02-ssrf/tests/test_infrastructure.py::test_11_recurso_desconocido_responde_404[https://servicio-no-registrado.example/] PASSED [ 14%]
+02-ssrf/tests/test_infrastructure.py::test_12_contadores_dns_exactos PASSED [ 15%]
+02-ssrf/tests/test_infrastructure.py::test_13_contadores_http_exactos PASSED [ 16%]
+02-ssrf/tests/test_infrastructure.py::test_14_reinicio_y_aislamiento_entre_experimentos PASSED [ 17%]
+02-ssrf/tests/test_infrastructure.py::test_15a_la_guarda_de_red_esta_activa PASSED [ 18%]
+02-ssrf/tests/test_infrastructure.py::test_15b_resolver_no_usa_dns_del_sistema PASSED [ 18%]
+02-ssrf/tests/test_infrastructure.py::test_15c_cliente_solo_usa_mock_transport PASSED [ 19%]
+02-ssrf/tests/test_infrastructure.py::test_15d_host_real_no_se_reenvia_ni_hay_fallback PASSED [ 20%]
+02-ssrf/tests/test_infrastructure.py::test_15e_esquemas_no_http_se_rechazan_sin_registrar PASSED [ 21%]
+02-ssrf/tests/test_infrastructure.py::test_15f_un_cliente_real_accidental_seria_detenido PASSED [ 22%]
+02-ssrf/tests/test_modulo_2.py::test_ssrf_01 SKIPPED (Pendiente: Ide...) [ 22%]
+02-ssrf/tests/test_modulo_2.py::test_ssrf_02 SKIPPED (Pendiente: Ide...) [ 23%]
+02-ssrf/tests/test_modulo_2.py::test_ssrf_03 SKIPPED (Pendiente: Des...) [ 24%]
+02-ssrf/tests/test_modulo_2.py::test_ssrf_04 SKIPPED (Pendiente: Red...) [ 25%]
+02-ssrf/tests/test_modulo_2.py::test_ssrf_05 SKIPPED (Pendiente: Fal...) [ 25%]
+02-ssrf/tests/test_modulo_2.py::test_ssrf_06 SKIPPED (Pendiente: Ser...) [ 26%]
+02-ssrf/tests/test_scenarios.py::test_01_sim01_proveedor_a_legitimo PASSED [ 27%]
+02-ssrf/tests/test_scenarios.py::test_02_sim02_proveedor_b_legitimo PASSED [ 28%]
+02-ssrf/tests/test_scenarios.py::test_03_catalogo_corresponde_al_proveedor[SIM-01-esperado0] PASSED [ 29%]
+02-ssrf/tests/test_scenarios.py::test_03_catalogo_corresponde_al_proveedor[SIM-02-esperado1] PASSED [ 29%]
+02-ssrf/tests/test_scenarios.py::test_04_sim03_representa_el_recurso_restringido PASSED [ 30%]
+02-ssrf/tests/test_scenarios.py::test_05_exito_http_no_implica_autorizacion PASSED [ 31%]
+02-ssrf/tests/test_scenarios.py::test_06_sim04_302_registrado_sin_seguir_la_redireccion PASSED [ 32%]
+02-ssrf/tests/test_scenarios.py::test_07_sim05_fallo_dns_controlado PASSED [ 33%]
+02-ssrf/tests/test_scenarios.py::test_08_sin_http_despues_de_fallo_dns PASSED [ 33%]
+02-ssrf/tests/test_scenarios.py::test_09_sim06_servicio_no_disponible PASSED [ 34%]
+02-ssrf/tests/test_scenarios.py::test_10_identificadores_desconocidos_rechazados PASSED [ 35%]
+02-ssrf/tests/test_scenarios.py::test_11_metricas_se_reinician_entre_escenarios PASSED [ 36%]
+02-ssrf/tests/test_scenarios.py::test_12_eventos_y_contadores_coherentes[SIM-01] PASSED [ 37%]
+02-ssrf/tests/test_scenarios.py::test_12_eventos_y_contadores_coherentes[SIM-02] PASSED [ 37%]
+02-ssrf/tests/test_scenarios.py::test_12_eventos_y_contadores_coherentes[SIM-03] PASSED [ 38%]
+02-ssrf/tests/test_scenarios.py::test_12_eventos_y_contadores_coherentes[SIM-04] PASSED [ 39%]
+02-ssrf/tests/test_scenarios.py::test_12_eventos_y_contadores_coherentes[SIM-05] PASSED [ 40%]
+02-ssrf/tests/test_scenarios.py::test_12_eventos_y_contadores_coherentes[SIM-06] PASSED [ 40%]
+02-ssrf/tests/test_scenarios.py::test_12_eventos_y_contadores_coherentes[SIM-07] PASSED [ 41%]
+02-ssrf/tests/test_scenarios.py::test_c1_no_acepta_urls_ni_destinos_libres[https://proveedor-a.example/catalogo] PASSED [ 42%]
+02-ssrf/tests/test_scenarios.py::test_c1_no_acepta_urls_ni_destinos_libres[http://admin-interno.example/admin/config] PASSED [ 43%]
+02-ssrf/tests/test_scenarios.py::test_c1_no_acepta_urls_ni_destinos_libres[http://10.20.30.40/] PASSED [ 44%]
+02-ssrf/tests/test_scenarios.py::test_c1_no_acepta_urls_ni_destinos_libres[PRV-A] PASSED [ 44%]
+02-ssrf/tests/test_scenarios.py::test_c1_no_acepta_urls_ni_destinos_libres[admin-interno.example] PASSED [ 45%]
+02-ssrf/tests/test_scenarios.py::test_c2_no_existe_transporte_real PASSED [ 46%]
+02-ssrf/tests/test_scenarios.py::test_c3_catalogos_originales_no_se_modifican PASSED [ 47%]
+02-ssrf/tests/test_scenarios.py::test_c4_escenarios_reproducibles PASSED [ 48%]
+02-ssrf/tests/test_scenarios.py::test_c5_resultado_depende_de_lo_ejecutado PASSED [ 48%]
+02-ssrf/tests/test_scenarios.py::test_c6_registros_inmutables PASSED     [ 49%]
+02-ssrf/tests/test_scenarios.py::test_c7_resumen_global_de_la_demostracion PASSED [ 50%]
+02-ssrf/tests/test_security_policy.py::test_01_selecciona_proveedor_autorizado PASSED [ 51%]
+02-ssrf/tests/test_security_policy.py::test_02_rechaza_identificadores_desconocidos PASSED [ 51%]
+02-ssrf/tests/test_security_policy.py::test_03_rechaza_tipos_incorrectos_sin_excepcion[None] PASSED [ 52%]
+02-ssrf/tests/test_security_policy.py::test_03_rechaza_tipos_incorrectos_sin_excepcion[1] PASSED [ 53%]
+02-ssrf/tests/test_security_policy.py::test_03_rechaza_tipos_incorrectos_sin_excepcion[3.5] PASSED [ 54%]
+02-ssrf/tests/test_security_policy.py::test_03_rechaza_tipos_incorrectos_sin_excepcion[PRV-A] PASSED [ 55%]
+02-ssrf/tests/test_security_policy.py::test_03_rechaza_tipos_incorrectos_sin_excepcion[entrada4] PASSED [ 55%]
+02-ssrf/tests/test_security_policy.py::test_03_rechaza_tipos_incorrectos_sin_excepcion[entrada5] PASSED [ 56%]
+02-ssrf/tests/test_security_policy.py::test_04_rechaza_urls_y_variantes_como_identificador[https://proveedor-a.example/catalogo] PASSED [ 57%]
+02-ssrf/tests/test_security_policy.py::test_04_rechaza_urls_y_variantes_como_identificador[http://10.20.30.40/admin/config] PASSED [ 58%]
+02-ssrf/tests/test_security_policy.py::test_04_rechaza_urls_y_variantes_como_identificador[https://admin-interno.example/admin/config] PASSED [ 59%]
+02-ssrf/tests/test_security_policy.py::test_04_rechaza_urls_y_variantes_como_identificador[PRV-A@admin-interno.example] PASSED [ 59%]
+02-ssrf/tests/test_security_policy.py::test_04_rechaza_urls_y_variantes_como_identificador[PRV-A/../admin] PASSED [ 60%]
+02-ssrf/tests/test_security_policy.py::test_04_rechaza_urls_y_variantes_como_identificador[ PRV-A] PASSED [ 61%]
+02-ssrf/tests/test_security_policy.py::test_04_rechaza_urls_y_variantes_como_identificador[prv-a] PASSED [ 62%]
+02-ssrf/tests/test_security_policy.py::test_05_identificador_rechazado_no_produce_dns_ni_http PASSED [ 62%]
+02-ssrf/tests/test_security_policy.py::test_06_valida_destinos_configurados PASSED [ 63%]
+02-ssrf/tests/test_security_policy.py::test_07_solo_https_permitido[http] PASSED [ 64%]
+02-ssrf/tests/test_security_policy.py::test_07_solo_https_permitido[ftp] PASSED [ 65%]
+02-ssrf/tests/test_security_policy.py::test_07_solo_https_permitido[gopher] PASSED [ 66%]
+02-ssrf/tests/test_security_policy.py::test_07_solo_https_permitido[file] PASSED [ 66%]
+02-ssrf/tests/test_security_policy.py::test_08_clasificacion_y_rango_de_la_resolucion PASSED [ 67%]
+02-ssrf/tests/test_security_policy.py::test_09_rechaza_resolucion_restringida_antes_de_http PASSED [ 68%]
+02-ssrf/tests/test_security_policy.py::test_09b_rango_ip_detiene_una_clasificacion_erronea PASSED [ 69%]
+02-ssrf/tests/test_security_policy.py::test_10_solicitud_asociada_a_la_resolucion_validada PASSED [ 70%]
+02-ssrf/tests/test_security_policy.py::test_10b_transporte_rechaza_asociacion_inconsistente PASSED [ 70%]
+02-ssrf/tests/test_security_policy.py::test_10c_metrica_clasifica_por_ip_fijada PASSED [ 71%]
+02-ssrf/tests/test_security_policy.py::test_11_no_hay_segunda_resolucion[PRV-A] PASSED [ 72%]
+02-ssrf/tests/test_security_policy.py::test_11_no_hay_segunda_resolucion[PRV-C] PASSED [ 73%]
+02-ssrf/tests/test_security_policy.py::test_12_redireccion_rechazada_sin_segunda_solicitud PASSED [ 74%]
+02-ssrf/tests/test_security_policy.py::test_13_fallo_dns_fail_closed PASSED [ 74%]
+02-ssrf/tests/test_security_policy.py::test_14_respuestas_inesperadas_controladas[<lambda>-respuesta_inesperada0] PASSED [ 75%]
+02-ssrf/tests/test_security_policy.py::test_14_respuestas_inesperadas_controladas[<lambda>-respuesta_inesperada1] PASSED [ 76%]
+02-ssrf/tests/test_security_policy.py::test_14_respuestas_inesperadas_controladas[<lambda>-respuesta_inesperada2] PASSED [ 77%]
+02-ssrf/tests/test_security_policy.py::test_14_respuestas_inesperadas_controladas[<lambda>-respuesta_inesperada3] PASSED [ 77%]
+02-ssrf/tests/test_security_policy.py::test_14_respuestas_inesperadas_controladas[<lambda>-servicio_no_disponible] PASSED [ 78%]
+02-ssrf/tests/test_security_policy.py::test_14b_servicio_no_disponible_503 PASSED [ 79%]
+02-ssrf/tests/test_security_policy.py::test_15_decisiones_eventos_y_contadores_coherentes[PRV-A] PASSED [ 80%]
+02-ssrf/tests/test_security_policy.py::test_15_decisiones_eventos_y_contadores_coherentes[PRV-B] PASSED [ 81%]
+02-ssrf/tests/test_security_policy.py::test_15_decisiones_eventos_y_contadores_coherentes[PRV-C] PASSED [ 81%]
+02-ssrf/tests/test_security_policy.py::test_15_decisiones_eventos_y_contadores_coherentes[PRV-M] PASSED [ 82%]
+02-ssrf/tests/test_security_policy.py::test_15_decisiones_eventos_y_contadores_coherentes[PRV-D] PASSED [ 83%]
+02-ssrf/tests/test_security_policy.py::test_15_decisiones_eventos_y_contadores_coherentes[PRV-X] PASSED [ 84%]
+02-ssrf/tests/test_security_policy.py::test_15_decisiones_eventos_y_contadores_coherentes[https://x.example/] PASSED [ 85%]
+02-ssrf/tests/test_security_policy.py::test_15_decisiones_eventos_y_contadores_coherentes[None] PASSED [ 85%]
+02-ssrf/tests/test_security_policy.py::test_16_aislamiento_del_transporte PASSED [ 86%]
+02-ssrf/tests/test_security_policy.py::test_c1_resultados_protegidos_sin_datos_administrativos PASSED [ 87%]
+02-ssrf/tests/test_security_policy.py::test_c2_politica_inmutable_e_independiente PASSED [ 88%]
+02-ssrf/tests/test_security_policy.py::test_c3_comparacion_sin_politica_frente_a_protegido PASSED [ 88%]
+02-ssrf/tests/test_security_policy.py::test_c4_politica_admite_la_especificacion_de_la_fase_v[PRV-A-False-esperado0-aceptada] PASSED [ 89%]
+02-ssrf/tests/test_security_policy.py::test_c4_politica_admite_la_especificacion_de_la_fase_v[PRV-X-False-esperado1-identificador_no_autorizado] PASSED [ 90%]
+02-ssrf/tests/test_security_policy.py::test_c4_politica_admite_la_especificacion_de_la_fase_v[PRV-A-True-esperado2-resolucion_restringida] PASSED [ 91%]
+02-ssrf/tests/test_security_policy.py::test_c4_politica_admite_la_especificacion_de_la_fase_v[PRV-C-False-esperado3-redireccion_bloqueada] PASSED [ 92%]
+02-ssrf/tests/test_security_policy.py::test_c4_politica_admite_la_especificacion_de_la_fase_v[PRV-D-False-esperado4-fallo_dns] PASSED [ 92%]
+02-ssrf/tests/test_security_policy.py::test_c4_politica_admite_la_especificacion_de_la_fase_v[PRV-B-False-esperado5-aceptada] PASSED [ 93%]
+02-ssrf/tests/test_security_policy.py::test_c5_reproducible_y_reinicio_entre_consultas PASSED [ 94%]
+02-ssrf/tests/test_security_policy.py::test_c6_fases_anteriores_sin_cambios_de_comportamiento PASSED [ 95%]
+03-deserialization/tests/test_modulo_3.py::test_des_01 SKIPPED (Pend...) [ 96%]
+03-deserialization/tests/test_modulo_3.py::test_des_02 SKIPPED (Pend...) [ 96%]
+03-deserialization/tests/test_modulo_3.py::test_des_03 SKIPPED (Pend...) [ 97%]
+03-deserialization/tests/test_modulo_3.py::test_des_04 SKIPPED (Pend...) [ 98%]
+03-deserialization/tests/test_modulo_3.py::test_des_05 SKIPPED (Pend...) [ 99%]
+03-deserialization/tests/test_modulo_3.py::test_des_06 SKIPPED (Pend...) [100%]
+
+======================= 109 passed, 18 skipped in 0.19s =======================
+# código de salida: 0
+
+# Ejecución real de la política sobre la especificación de la Fase V (consultar_proveedor_seguro)
+== caso 01 | entrada='PRV-A' | decision=aceptada | control=validacion_respuesta | http=200 | dns=1 | http_total=1 | no_autorizadas=0 | etapas=['identificador_registrado', 'destino_autorizado', 'resolucion_validada', 'comunicacion_permitida', 'respuesta_valida']
+   1. [decision] Consulta segura iniciada para 'PRV-A'
+   2. [decision] Etapa superada: identificador_registrado
+   3. [decision] Etapa superada: destino_autorizado
+   4. [observado] DNS simulado #1: proveedor-a.example → 192.0.2.10 (proveedor_autorizado)
+   5. [decision] Etapa superada: resolucion_validada
+   6. [observado] HTTP simulado #1: GET https://proveedor-a.example/catalogo → 200 (proveedor_autorizado, ip_fijada=192.0.2.10)
+   7. [decision] Etapa superada: comunicacion_permitida
+   8. [decision] Etapa superada: respuesta_valida
+   9. [decision] Resultado final: aceptada (control: validacion_respuesta) — catálogo de PRV-A validado
+
+== caso 02 | entrada='https://admin-interno.example/admin/config' | decision=identificador_no_autorizado | control=allowlist_identificadores | http=None | dns=0 | http_total=0 | no_autorizadas=0 | etapas=[]
+   1. [decision] Consulta segura iniciada para 'https://admin-interno.example/admin/config'
+   2. [decision] Resultado final: identificador_no_autorizado (control: allowlist_identificadores) — identificador fuera de la allowlist; no se resuelve ni se conecta
+
+== caso 03 (DNS restringido) | entrada='PRV-A' | decision=resolucion_restringida | control=clasificacion_destino | http=None | dns=1 | http_total=0 | no_autorizadas=0 | etapas=['identificador_registrado', 'destino_autorizado']
+   1. [decision] Consulta segura iniciada para 'PRV-A'
+   2. [decision] Etapa superada: identificador_registrado
+   3. [decision] Etapa superada: destino_autorizado
+   4. [observado] DNS simulado #1: proveedor-a.example → 10.20.30.40 (recurso_restringido)
+   5. [conceptual] Conectar aquí rompería el límite de confianza (SIM-03 sin política)
+   6. [decision] Resultado final: resolucion_restringida (control: clasificacion_destino) — destino resuelto clasificado como recurso_restringido; no se emite HTTP
+
+== caso 04 | entrada='PRV-C' | decision=redireccion_bloqueada | control=control_redirecciones | http=302 | dns=1 | http_total=1 | no_autorizadas=0 | etapas=['identificador_registrado', 'destino_autorizado', 'resolucion_validada', 'comunicacion_permitida']
+   1. [decision] Consulta segura iniciada para 'PRV-C'
+   2. [decision] Etapa superada: identificador_registrado
+   3. [decision] Etapa superada: destino_autorizado
+   4. [observado] DNS simulado #1: proveedor-c.example → 203.0.113.30 (proveedor_autorizado)
+   5. [decision] Etapa superada: resolucion_validada
+   6. [observado] HTTP simulado #1: GET https://proveedor-c.example/catalogo → 302 (proveedor_autorizado, ip_fijada=203.0.113.30)
+   7. [decision] Etapa superada: comunicacion_permitida
+   8. [conceptual] Seguir la redirección cambiaría el destino ya validado (H7/H11 del paper)
+   9. [decision] Resultado final: redireccion_bloqueada (control: control_redirecciones) — HTTP 302 recibido; redirección rechazada sin resolver ni solicitar su destino
+
+== caso 05 | entrada='PRV-D' | decision=fallo_dns | control=fail_closed_dns | http=None | dns=1 | http_total=0 | no_autorizadas=0 | etapas=['identificador_registrado', 'destino_autorizado']
+   1. [decision] Consulta segura iniciada para 'PRV-D'
+   2. [decision] Etapa superada: identificador_registrado
+   3. [decision] Etapa superada: destino_autorizado
+   4. [observado] DNS simulado #1: dns-inestable.example → fallo
+   5. [decision] Resultado final: fallo_dns (control: fail_closed_dns) — resolución fallida (FalloResolucionError); no se emite HTTP
+
+== caso 06 | entrada='PRV-B' | decision=aceptada | control=validacion_respuesta | http=200 | dns=1 | http_total=1 | no_autorizadas=0 | etapas=['identificador_registrado', 'destino_autorizado', 'resolucion_validada', 'comunicacion_permitida', 'respuesta_valida']
+   1. [decision] Consulta segura iniciada para 'PRV-B'
+   2. [decision] Etapa superada: identificador_registrado
+   3. [decision] Etapa superada: destino_autorizado
+   4. [observado] DNS simulado #1: proveedor-b.example → 198.51.100.20 (proveedor_autorizado)
+   5. [decision] Etapa superada: resolucion_validada
+   6. [observado] HTTP simulado #1: GET https://proveedor-b.example/catalogo → 200 (proveedor_autorizado, ip_fijada=198.51.100.20)
+   7. [decision] Etapa superada: comunicacion_permitida
+   8. [decision] Etapa superada: respuesta_valida
+   9. [decision] Resultado final: aceptada (control: validacion_respuesta) — catálogo de PRV-B validado
+
+# código de salida: 0

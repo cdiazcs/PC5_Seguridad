@@ -1,0 +1,83 @@
+# Evidencia Fase II — salida real de pytest (sin editar)
+# Fecha de ejecución: 2026-12-12 02:14:23 -0500
+# Rama: feature/ssrf
+# Intérprete: .venv/Scripts/python (Python 3.14.7); httpx 0.29.0
+# Nota: el python del sistema no tiene httpx/pytest; se usa el entorno virtual creado con requirements.txt.
+# Variables: PYTHONUTF8=1 (solo para que la salida conserve tildes en Windows).
+
+$ python -m pytest 02-ssrf/tests/test_infrastructure.py -v
+============================= test session starts =============================
+platform win32 -- Python 3.14.7, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\Cristian Diaz\Desktop\PC5_Seguridad\WebSecurity\WebSecurity-Grupo12\.venv\Scripts\python.exe
+rootdir: C:\Users\Cristian Diaz\Desktop\PC5_Seguridad\WebSecurity\WebSecurity-Grupo12
+plugins: anyio-4.16.0
+collecting ... collected 22 items
+
+02-ssrf/tests/test_infrastructure.py::test_01_resuelve_proveedor_a PASSED [  4%]
+02-ssrf/tests/test_infrastructure.py::test_02_resuelve_proveedor_b PASSED [  9%]
+02-ssrf/tests/test_infrastructure.py::test_03_resuelve_recurso_restringido_con_clase_explicita PASSED [ 13%]
+02-ssrf/tests/test_infrastructure.py::test_04_nombre_inexistente_lanza_error_controlado PASSED [ 18%]
+02-ssrf/tests/test_infrastructure.py::test_05_fallo_dns_simulado_cuenta_como_intento PASSED [ 22%]
+02-ssrf/tests/test_infrastructure.py::test_06_proveedor_a_responde_200 PASSED [ 27%]
+02-ssrf/tests/test_infrastructure.py::test_07_proveedor_b_responde_200 PASSED [ 31%]
+02-ssrf/tests/test_infrastructure.py::test_08_estructura_y_contenido_de_catalogos[proveedor0-esperado0-pergamino-precios0] PASSED [ 36%]
+02-ssrf/tests/test_infrastructure.py::test_08_estructura_y_contenido_de_catalogos[proveedor1-esperado1-verde-precios1] PASSED [ 40%]
+02-ssrf/tests/test_infrastructure.py::test_09_redireccion_302_no_se_sigue_automaticamente PASSED [ 45%]
+02-ssrf/tests/test_infrastructure.py::test_10_servicio_no_disponible_responde_503 PASSED [ 50%]
+02-ssrf/tests/test_infrastructure.py::test_11_recurso_desconocido_responde_404[https://proveedor-a.example/ruta-inexistente] PASSED [ 54%]
+02-ssrf/tests/test_infrastructure.py::test_11_recurso_desconocido_responde_404[https://servicio-no-registrado.example/] PASSED [ 59%]
+02-ssrf/tests/test_infrastructure.py::test_12_contadores_dns_exactos PASSED [ 63%]
+02-ssrf/tests/test_infrastructure.py::test_13_contadores_http_exactos PASSED [ 68%]
+02-ssrf/tests/test_infrastructure.py::test_14_reinicio_y_aislamiento_entre_experimentos PASSED [ 72%]
+02-ssrf/tests/test_infrastructure.py::test_15a_la_guarda_de_red_esta_activa PASSED [ 77%]
+02-ssrf/tests/test_infrastructure.py::test_15b_resolver_no_usa_dns_del_sistema PASSED [ 81%]
+02-ssrf/tests/test_infrastructure.py::test_15c_cliente_solo_usa_mock_transport PASSED [ 86%]
+02-ssrf/tests/test_infrastructure.py::test_15d_host_real_no_se_reenvia_ni_hay_fallback PASSED [ 90%]
+02-ssrf/tests/test_infrastructure.py::test_15e_esquemas_no_http_se_rechazan_sin_registrar PASSED [ 95%]
+02-ssrf/tests/test_infrastructure.py::test_15f_un_cliente_real_accidental_seria_detenido PASSED [100%]
+
+============================= 22 passed in 0.20s ==============================
+
+$ python -m pytest 02-ssrf/tests/ -v -rs
+============================= test session starts =============================
+platform win32 -- Python 3.14.7, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\Cristian Diaz\Desktop\PC5_Seguridad\WebSecurity\WebSecurity-Grupo12\.venv\Scripts\python.exe
+rootdir: C:\Users\Cristian Diaz\Desktop\PC5_Seguridad\WebSecurity\WebSecurity-Grupo12
+plugins: anyio-4.16.0
+collecting ... collected 28 items
+
+02-ssrf/tests/test_infrastructure.py::test_01_resuelve_proveedor_a PASSED [  3%]
+02-ssrf/tests/test_infrastructure.py::test_02_resuelve_proveedor_b PASSED [  7%]
+02-ssrf/tests/test_infrastructure.py::test_03_resuelve_recurso_restringido_con_clase_explicita PASSED [ 10%]
+02-ssrf/tests/test_infrastructure.py::test_04_nombre_inexistente_lanza_error_controlado PASSED [ 14%]
+02-ssrf/tests/test_infrastructure.py::test_05_fallo_dns_simulado_cuenta_como_intento PASSED [ 17%]
+02-ssrf/tests/test_infrastructure.py::test_06_proveedor_a_responde_200 PASSED [ 21%]
+02-ssrf/tests/test_infrastructure.py::test_07_proveedor_b_responde_200 PASSED [ 25%]
+02-ssrf/tests/test_infrastructure.py::test_08_estructura_y_contenido_de_catalogos[proveedor0-esperado0-pergamino-precios0] PASSED [ 28%]
+02-ssrf/tests/test_infrastructure.py::test_08_estructura_y_contenido_de_catalogos[proveedor1-esperado1-verde-precios1] PASSED [ 32%]
+02-ssrf/tests/test_infrastructure.py::test_09_redireccion_302_no_se_sigue_automaticamente PASSED [ 35%]
+02-ssrf/tests/test_infrastructure.py::test_10_servicio_no_disponible_responde_503 PASSED [ 39%]
+02-ssrf/tests/test_infrastructure.py::test_11_recurso_desconocido_responde_404[https://proveedor-a.example/ruta-inexistente] PASSED [ 42%]
+02-ssrf/tests/test_infrastructure.py::test_11_recurso_desconocido_responde_404[https://servicio-no-registrado.example/] PASSED [ 46%]
+02-ssrf/tests/test_infrastructure.py::test_12_contadores_dns_exactos PASSED [ 50%]
+02-ssrf/tests/test_infrastructure.py::test_13_contadores_http_exactos PASSED [ 53%]
+02-ssrf/tests/test_infrastructure.py::test_14_reinicio_y_aislamiento_entre_experimentos PASSED [ 57%]
+02-ssrf/tests/test_infrastructure.py::test_15a_la_guarda_de_red_esta_activa PASSED [ 60%]
+02-ssrf/tests/test_infrastructure.py::test_15b_resolver_no_usa_dns_del_sistema PASSED [ 64%]
+02-ssrf/tests/test_infrastructure.py::test_15c_cliente_solo_usa_mock_transport PASSED [ 67%]
+02-ssrf/tests/test_infrastructure.py::test_15d_host_real_no_se_reenvia_ni_hay_fallback PASSED [ 71%]
+02-ssrf/tests/test_infrastructure.py::test_15e_esquemas_no_http_se_rechazan_sin_registrar PASSED [ 75%]
+02-ssrf/tests/test_infrastructure.py::test_15f_un_cliente_real_accidental_seria_detenido PASSED [ 78%]
+02-ssrf/tests/test_modulo_2.py::test_ssrf_01 SKIPPED (Pendiente: Ide...) [ 82%]
+02-ssrf/tests/test_modulo_2.py::test_ssrf_02 SKIPPED (Pendiente: Ide...) [ 85%]
+02-ssrf/tests/test_modulo_2.py::test_ssrf_03 SKIPPED (Pendiente: Des...) [ 89%]
+02-ssrf/tests/test_modulo_2.py::test_ssrf_04 SKIPPED (Pendiente: Red...) [ 92%]
+02-ssrf/tests/test_modulo_2.py::test_ssrf_05 SKIPPED (Pendiente: Fal...) [ 96%]
+02-ssrf/tests/test_modulo_2.py::test_ssrf_06 SKIPPED (Pendiente: Ser...) [100%]
+
+=========================== short test summary info ===========================
+SKIPPED [1] 02-ssrf\tests\test_modulo_2.py:4: Pendiente: Identificador autorizado
+SKIPPED [1] 02-ssrf\tests\test_modulo_2.py:7: Pendiente: Identificador desconocido
+SKIPPED [1] 02-ssrf\tests\test_modulo_2.py:10: Pendiente: Destino ficticio restringido
+SKIPPED [1] 02-ssrf\tests\test_modulo_2.py:13: Pendiente: Redirección no permitida simulada
+SKIPPED [1] 02-ssrf\tests\test_modulo_2.py:16: Pendiente: Fallo de resolución simulado
+SKIPPED [1] 02-ssrf\tests\test_modulo_2.py:19: Pendiente: Servicio legítimo tras mitigación
+======================== 22 passed, 6 skipped in 0.33s ========================
