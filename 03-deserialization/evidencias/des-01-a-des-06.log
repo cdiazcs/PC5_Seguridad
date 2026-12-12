@@ -1,0 +1,13 @@
+Prueba local: python -m pytest 03-deserialization/tests/test_modulo_3.py -v
+Fecha: 2026-12-11
+Entorno: Python 3.11.9
+Datos: productos ficticios; sin credenciales ni datos reales
+
+DES-01: PASSED
+DES-02: PASSED
+DES-03: PASSED
+DES-04: PASSED
+DES-05: PASSED
+DES-06: PASSED
+
+Resultado: 6 aprobadas, 0 fallidas

@@ -11,9 +11,9 @@ SSRF-03,SSRF,Destino ficticio restringido,Bloquear,,Pendiente,,
 SSRF-04,SSRF,Redirección no permitida simulada,Bloquear,,Pendiente,,
 SSRF-05,SSRF,Fallo de resolución simulado,Rechazar de forma segura,,Pendiente,,
 SSRF-06,SSRF,Servicio legítimo tras mitigación,Aceptar,,Pendiente,,
-DES-01,Insecure Deserialization,Objeto con esquema válido,Aceptar,,Pendiente,,
-DES-02,Insecure Deserialization,Campo obligatorio ausente,Rechazar,,Pendiente,,
-DES-03,Insecure Deserialization,Campo desconocido,Rechazar,,Pendiente,,
-DES-04,Insecure Deserialization,Tipo incorrecto,Rechazar,,Pendiente,,
-DES-05,Insecure Deserialization,Entrada por encima del límite,Rechazar,,Pendiente,,
-DES-06,Insecure Deserialization,Tipo de objeto arbitrario solicitado,Rechazar,,Pendiente,,
+DES-01,Insecure Deserialization,Objeto con esquema válido,Aceptar,Objeto JSON válido aceptado,Aprobado,03-deserialization/evidencias/des-01-a-des-06.log,Prueba ejecutada con datos ficticios
+DES-02,Insecure Deserialization,Campo obligatorio ausente,Rechazar,Deserialización rechazada por campo obligatorio ausente,Aprobado,03-deserialization/evidencias/des-01-a-des-06.log,Prueba ejecutada con datos ficticios
+DES-03,Insecure Deserialization,Campo desconocido,Rechazar,Deserialización rechazada por campo extra no permitido,Aprobado,03-deserialization/evidencias/des-01-a-des-06.log,Prueba ejecutada con datos ficticios
+DES-04,Insecure Deserialization,Tipo incorrecto,Rechazar,Deserialización rechazada por tipo incorrecto,Aprobado,03-deserialization/evidencias/des-01-a-des-06.log,Prueba ejecutada con datos ficticios
+DES-05,Insecure Deserialization,Entrada por encima del límite,Rechazar,Entrada superior a 8192 bytes rechazada,Aprobado,03-deserialization/evidencias/des-01-a-des-06.log,Prueba ejecutada con datos ficticios
+DES-06,Insecure Deserialization,Tipo de objeto arbitrario solicitado,Rechazar,Tipo arbitrario bloqueado antes de Pydantic,Aprobado,03-deserialization/evidencias/des-01-a-des-06.log,Prueba ejecutada con datos ficticios

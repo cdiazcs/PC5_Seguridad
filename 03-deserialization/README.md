@@ -33,20 +33,27 @@ Implementar lectura de JSON a un esquema fijo, rechazar campos desconocidos, tip
 - `tests/`: pruebas reproducibles con datos ficticios.
 - `evidencias/`: capturas o logs sanitizados.
 
-**Lenguaje y versión:** pendiente de decisión del equipo.  
-**Dependencias:** pendiente.  
-**Comando de ejecución y pruebas:** pendiente; completar al implementar.
+**Lenguaje y versión:** Python 3.11+.
+**Dependencias:** Pydantic 2, Streamlit y pytest (versiones fijadas en `requirements.txt`).
+**Comando de ejecución:**
+```powershell
+py -3.11 -m venv .venv
+.\\.venv\\Scripts\\Activate.ps1
+python -m pip install -r requirements.txt
+python -m streamlit run app.py
+python -m pytest 03-deserialization/tests/test_modulo_3.py -v
+```
 
 ## Casos de prueba iniciales
 
 | ID | Escenario | Resultado esperado | Observado |
 |---|---|---|---|
-| DES-01 | Objeto con esquema válido | Aceptar | Pendiente |
-| DES-02 | Campo obligatorio ausente | Rechazar | Pendiente |
-| DES-03 | Campo desconocido | Rechazar | Pendiente |
-| DES-04 | Tipo incorrecto | Rechazar | Pendiente |
-| DES-05 | Entrada por encima del límite | Rechazar | Pendiente |
-| DES-06 | Tipo de objeto arbitrario solicitado | Rechazar | Pendiente |
+| DES-01 | Objeto con esquema válido | Aceptar | Aprobado |
+| DES-02 | Campo obligatorio ausente | Rechazar | Aprobado |
+| DES-03 | Campo desconocido | Rechazar | Aprobado |
+| DES-04 | Tipo incorrecto | Rechazar | Aprobado |
+| DES-05 | Entrada por encima del límite | Rechazar | Aprobado |
+| DES-06 | Tipo de objeto arbitrario solicitado | Rechazar | Aprobado |
 
 Registrar resultados reales en `../resultados/pruebas.csv`. Los resultados esperados no son hallazgos.
 
