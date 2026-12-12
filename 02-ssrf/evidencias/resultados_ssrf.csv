@@ -1,0 +1,7 @@
+id,escenario,decision_esperada,decision_observada,dns_esperado,dns_observado,http_esperado,http_observado,no_autorizadas_esperadas,no_autorizadas_observadas,codigo_http,control_aplicado,cumplimiento,motivo
+SSRF-01,Proveedor autorizado,aceptada,aceptada,1,1,1,1,0,0,200,validacion_respuesta,CUMPLE,catálogo de PRV-A validado
+SSRF-02,Identificador desconocido,identificador_no_autorizado,identificador_no_autorizado,0,0,0,0,0,0,,allowlist_identificadores,CUMPLE,identificador fuera de la allowlist; no se resuelve ni se conecta
+SSRF-03,Resolución restringida,resolucion_restringida,resolucion_restringida,1,1,0,0,0,0,,clasificacion_destino,CUMPLE,destino resuelto clasificado como recurso_restringido; no se emite HTTP
+SSRF-04,Redirección no permitida,redireccion_bloqueada,redireccion_bloqueada,1,1,1,1,0,0,302,control_redirecciones,CUMPLE,HTTP 302 recibido; redirección rechazada sin resolver ni solicitar su destino
+SSRF-05,Fallo DNS simulado,fallo_dns,fallo_dns,1,1,0,0,0,0,,fail_closed_dns,CUMPLE,resolución fallida (FalloResolucionError); no se emite HTTP
+SSRF-06,Servicio legítimo tras mitigación,aceptada,aceptada,1,1,1,1,0,0,200,validacion_respuesta,CUMPLE,catálogo de PRV-B validado
