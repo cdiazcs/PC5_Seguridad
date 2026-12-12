@@ -1,0 +1,119 @@
+{
+  "generado_utc": "2026-12-12T19:04:55+00:00",
+  "entorno": {
+    "python": "3.14.7",
+    "pydantic": "2.14.4",
+    "max_input_bytes": 8192
+  },
+  "etapas": [
+    "Tipo de entrada",
+    "Codificación UTF-8",
+    "Tamaño en bytes",
+    "Parser JSON estricto",
+    "Objeto raíz",
+    "Profundidad",
+    "Marcadores de tipo",
+    "Esquema Product (Pydantic)",
+    "Reglas de negocio"
+  ],
+  "resumen": {
+    "total": 6,
+    "cumplen": 6,
+    "tasa_cumplimiento": 1.0,
+    "aceptados": 1,
+    "rechazados": 5,
+    "controles_aplicados": 6
+  },
+  "experimentos": [
+    {
+      "id": "DES-01",
+      "descripcion": "Objeto con esquema válido",
+      "esperado": "Aceptar",
+      "observado": "Aceptar",
+      "bytes_entrada": 74,
+      "caracteres_entrada": 73,
+      "motivo": "Producto CAFE-001 aceptado",
+      "codigo": "ok",
+      "categoria": "",
+      "control": "Todas las etapas superadas: Product validado",
+      "etapa_decisiva": "Todas",
+      "etapas_completadas": 9,
+      "cumple": true
+    },
+    {
+      "id": "DES-02",
+      "descripcion": "Campo obligatorio ausente (quantity)",
+      "esperado": "Rechazar",
+      "observado": "Rechazar",
+      "bytes_entrada": 58,
+      "caracteres_entrada": 57,
+      "motivo": "Campo obligatorio ausente: quantity",
+      "codigo": "campo_ausente",
+      "categoria": "estructura",
+      "control": "Esquema Product: campos obligatorios",
+      "etapa_decisiva": "Esquema Product (Pydantic)",
+      "etapas_completadas": 7,
+      "cumple": true
+    },
+    {
+      "id": "DES-03",
+      "descripcion": "Campo desconocido (admin)",
+      "esperado": "Rechazar",
+      "observado": "Rechazar",
+      "bytes_entrada": 89,
+      "caracteres_entrada": 88,
+      "motivo": "Campo desconocido no permitido: admin",
+      "codigo": "campo_desconocido",
+      "categoria": "estructura",
+      "control": "Esquema Product: extra='forbid'",
+      "etapa_decisiva": "Esquema Product (Pydantic)",
+      "etapas_completadas": 7,
+      "cumple": true
+    },
+    {
+      "id": "DES-04",
+      "descripcion": "Tipo de dato incorrecto (price como texto)",
+      "esperado": "Rechazar",
+      "observado": "Rechazar",
+      "bytes_entrada": 76,
+      "caracteres_entrada": 75,
+      "motivo": "Tipo o valor incorrecto en: price",
+      "codigo": "tipo_incorrecto",
+      "categoria": "tipo",
+      "control": "Esquema Product: tipos estrictos",
+      "etapa_decisiva": "Esquema Product (Pydantic)",
+      "etapas_completadas": 7,
+      "cumple": true
+    },
+    {
+      "id": "DES-05",
+      "descripcion": "Entrada superior al límite (menos de 8192 caracteres, más de 8192 bytes UTF-8)",
+      "esperado": "Rechazar",
+      "observado": "Rechazar",
+      "bytes_entrada": 8475,
+      "caracteres_entrada": 4275,
+      "motivo": "La entrada supera el límite de 8192 bytes",
+      "codigo": "tamano_excedido",
+      "categoria": "seguridad",
+      "control": "Límite de 8192 bytes UTF-8",
+      "etapa_decisiva": "Tamaño en bytes",
+      "etapas_completadas": 2,
+      "cumple": true
+    },
+    {
+      "id": "DES-06",
+      "descripcion": "Solicitud de tipo de objeto arbitrario (marcador inerte __type__)",
+      "esperado": "Rechazar",
+      "observado": "Rechazar",
+      "bytes_entrada": 110,
+      "caracteres_entrada": 109,
+      "motivo": "No se permite solicitar tipos de objeto arbitrarios: __type__",
+      "codigo": "tipo_arbitrario",
+      "categoria": "seguridad",
+      "control": "Marcadores de tipo (diagnóstico; la defensa es el esquema)",
+      "etapa_decisiva": "Marcadores de tipo",
+      "etapas_completadas": 6,
+      "cumple": true
+    }
+  ]
+}

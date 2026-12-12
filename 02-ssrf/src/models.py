@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from enum import Enum
 from typing import Any
@@ -71,12 +72,15 @@ class Producto:
     @classmethod
     def from_dict(cls, datos: dict[str, Any]) -> Producto:
         # Falla con KeyError/ValueError si falta un campo o el tipo de café no existe.
+        precio, stock = float(datos["precio_kg_soles"]), float(datos["stock_kg"])
+        if not (math.isfinite(precio) and math.isfinite(stock)) or precio <= 0 or stock < 0:
+            raise ValueError("precio o stock fuera de rango")  # G4: NaN, infinito o negativos
         return cls(
             id=str(datos["id"]),
             nombre=str(datos["nombre"]),
             tipo_cafe=TipoCafe(datos["tipo_cafe"]),
-            precio_kg_soles=float(datos["precio_kg_soles"]),
-            stock_kg=float(datos["stock_kg"]),
+            precio_kg_soles=precio,
+            stock_kg=stock,
         )
 
 
@@ -244,6 +248,7 @@ class ControlSeguridad(str, Enum):
     CLASIFICACION_DESTINO = "clasificacion_destino"
     RANGO_IP = "rango_ip"
     PINNING_MODELADO = "pinning_modelado"
+    FAIL_CLOSED_TRANSPORTE = "fail_closed_transporte"  # G4: timeout o error de conexión simulados
     CONTROL_REDIRECCIONES = "control_redirecciones"
     VALIDACION_RESPUESTA = "validacion_respuesta"
 

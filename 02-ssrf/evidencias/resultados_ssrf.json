@@ -1,6 +1,6 @@
 {
   "metadatos": {
-    "generado_en": "2026-12-12T07:58:51+00:00",
+    "generado_en": "2026-12-12T19:13:43+00:00",
     "python": "3.14.7",
     "httpx": "0.29.0",
     "entorno": "simulado (ResolverSimulado + MockTransport); sin red real"

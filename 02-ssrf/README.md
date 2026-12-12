@@ -3,7 +3,7 @@
 ## Tarea actual
 Consulta hipotética a proveedores. Usar identificadores autorizados, transporte simulado y control de redirecciones; sin solicitudes reales.
 
-Laboratorio autorizado: https://portswigger.net/web-security/ssrf
+Laboratorio autorizado: https://portswigger.net/web-security/ssrf (**pendiente de ejecución**: no hay evidencias de esta práctica en `evidencias/`).
 
 Implementar `src/secure.py`, conectar `src/demo.py` y reemplazar las seis omisiones en `tests/` con pruebas reales. Guardar análisis del paper en `papers/ANALISIS.md` y evidencias anonimizadas en `evidencias/`.
 
@@ -15,10 +15,12 @@ Implementar `src/secure.py`, conectar `src/demo.py` y reemplazar las seis omisio
 | II | Infraestructura simulada DNS/HTTP | Completada: 22 pruebas aprobadas |
 | III | Demostración experimental (SIM-01 a SIM-07) | Completada: 30 pruebas aprobadas |
 | IV | Contramedidas (`secure.py`) | Completada: 57 pruebas aprobadas |
-| V | Pruebas oficiales SSRF-01 a 06 | Completada: 6/6 cumplen; 135 pruebas del módulo aprobadas |
-| VI | Interfaz Streamlit (`demo.py`) | Pendiente |
-| VII | Integración y evidencias (`resultados/pruebas.csv`) | Pendiente |
-| VIII | Sustentación | Pendiente |
+| V | Pruebas oficiales SSRF-01 a 06 | Completada: 6/6 cumplen; 135 pruebas del módulo |
+| VI | Interfaz Streamlit (`demo.py`) | Completada: 23 pruebas AppTest (158 en total) |
+| G1 | Integración grupal (`ssrf_lab` aislado) | Completada |
+| G4 | Auditoría, correcciones y consolidación en `resultados/pruebas.csv` | Completada: 196 pruebas del módulo; ver [Fase G4](#fase-g4--auditoría-y-consolidación) |
+| — | Laboratorio de PortSwigger | **Pendiente** (sin evidencias) |
+| — | Sustentación | Guía lista: [Sustentación individual](#sustentación-individual-10-min) |
 
 ## Contexto de negocio
 
@@ -583,18 +585,134 @@ La interfaz solo debe **llamar** a estas funciones: `ejecutar_todos()` para la t
 | SSRF-05 | Fallo de resolución simulado | Rechazar de forma segura | Rechazado (1 DNS fallido, 0 HTTP) |
 | SSRF-06 | Servicio legítimo tras mitigación | Aceptar | Aceptado (1 DNS, 1 HTTP, 0 no autorizadas) |
 
-Registrar resultados reales en `../resultados/pruebas.csv` (Fase VII; archivo compartido, todavía sin modificar). Los resultados esperados no son hallazgos.
+Resultados reales registrados en `../resultados/pruebas.csv` en la Fase G4: las filas SSRF-01 a 06 están en estado `Aprobado`, con evidencia en `02-ssrf/evidencias/resultados_ssrf.csv`. Los resultados esperados no son hallazgos.
 
-## Exposición individual (10 min)
+## Fase G4 — Auditoría y consolidación
 
-Bloque de los minutos 10–20 del cronograma grupal (diapositivas 7–12). Ensayar en 9 minutos para dejar 1 minuto de margen.
+### Flujo real de una solicitud legítima (SSRF-01)
 
-| Tiempo | Diapositiva | Contenido | Fuente |
+```
+demo.py (_experimentos, botón ssrf_btn_uno)
+ └─ experiments.ejecutar_experimento("SSRF-01")         entrada: "PRV-A" (único dato del usuario)
+     └─ secure.consultar_proveedor_seguro("PRV-A")      ← LÍMITE DE CONFIANZA
+         1. validar_identificador → DestinoConfiable(PRV-A, proveedor-a.example, /catalogo, https, 443)
+         2. validar_configuracion → esquema/puerto/host/ruta y relectura con httpx.URL
+         3. ResolverSimulado.resolver → 192.0.2.10 (una sola resolución; sin DNS real)
+         4. validar_resolucion → identidad del host + clasificación + ip_en_rango_prohibido
+         5. cliente (MockTransport, follow_redirects=False, trust_env=False) + ResolucionValidada adjunta
+            └─ TransporteInstrumentado: rechaza otro host; registra EventoHttp con ip_fijada
+         6. comprobación ip_fijada == IP validada → 3xx / 5xx / ≠200 / catálogo válido y del mismo proveedor
+     └─ comparar() → 8 verificaciones esperado = observado → ResultadoExperimento.cumple
+ └─ presentacion.estado_etapas / filas_traza → tarjetas, traza y descargas
+```
+
+### Defectos encontrados (reproducidos antes de corregir)
+
+1. **IPv6 con IPv4 interna** (`::ffff:127.0.0.1`, `::ffff:169.254.169.254`, `::`, NAT64, 6to4) evadía la capa de rango IP. Se corrigió en `ip_en_rango_prohibido`.
+2. **Control mal atribuido:** un *timeout* o un error de conexión se reportaban como `pinning_modelado`. Ahora usan `fail_closed_transporte`.
+3. **Catálogo con precio NaN, infinito o no positivo, o con stock negativo, aceptado.** Se corrigió en `Producto.from_dict`.
+4. **Documentación desactualizada:** el número de pruebas, el estado de las fases, la afirmación de que "el salto se valida" (en realidad todo 3xx se rechaza), una cita truncada de OWASP y el laboratorio de PortSwigger presentado como evidencia.
+
+Los seis experimentos oficiales no cambiaron. Detalle en [papers/ANALISIS.md §8](papers/ANALISIS.md).
+
+### Pruebas añadidas (`tests/test_auditoria_ssrf.py`, 38)
+
+- **Regresiones:** 8 de IPv6, 4 de IPs de documentación, 3 de fallos de transporte, 5 de catálogo y 5 de tipos de redirección. **Con el código original fallan 16**.
+- Etapa decisiva y momento del rechazo de cada oficial: antes del transporte (SSRF-02, 03 y 05) o después de la respuesta (SSRF-04).
+- **Sensibilidad con `monkeypatch`** (allowlist, resolución, redirecciones, pinning, contadores y rango IP). Hallazgo: el rango IP no lo ejerce ningún oficial.
+- **Consolidación:** `pruebas.csv` tiene 18 IDs únicos, 6 por módulo, ninguna fila pendiente y las evidencias existen; las filas SSRF coinciden con una ejecución en vivo y con `resultados_ssrf.csv`.
+
+### Consolidación en `resultados/pruebas.csv`
+
+- Las filas SSRF-01 a 06 pasan de `Pendiente` a `Aprobado`. Se generaron con `experiments.ejecutar_experimento` y se contrastaron con `resultados_ssrf.json`; si hubiera discrepancia, el script no escribe nada.
+- **Convenciones de estado distintas:** JWT usa `PASS`; deserialización y SSRF usan `Aprobado`. No se normalizan las filas de los compañeros: corresponde a G5/G6.
+
+### Interfaces disponibles para G5 (sin modificar)
+
+| | JWT (`jwt_lab.scenarios`) | SSRF (`ssrf_lab.experiments`) | Deserialización (`deserialization_lab.scenarios`) |
 |---|---|---|---|
-| 0:00–2:00 | 7–8. Problema y mecanismo | Definición (CWE-918), SSR vs. SSRF, límite de confianza, DNS/rebinding, redirecciones, SSRF directa vs. ciega, diferencia con CSRF. Extensión **hipotética** de consulta de catálogos sobre los módulos Proveedores, Compras e Inventario (no es una funcionalidad confirmada de Café Don Bigote) | `papers/ANALISIS.md` §1, §3.1 |
-| 2:00–4:00 | 9. Paper | Wessels et al., USENIX Security 2024: RQ1–RQ4, SURFER (CPG + slicing + revisión manual), 27.078 repos, 237 flujos, ninguna defensa DNS, solo 2 apps con defensa correcta (allowlist) | `papers/ANALISIS.md` §2 |
-| 4:00–6:00 | 10. Laboratorio autorizado | Laboratorio SSRF de PortSwigger: técnica observada y control que la neutraliza | `evidencias/` |
-| 6:00–9:00 | 11. Código propio | Entorno simulado (DNS, MockTransport, contadores); demostración SIM-03 (HTTP 200 pero límite roto) y SIM-04 (302 no seguido); allowlist de identificadores, validación de IP resuelta + pinning modelado, redirecciones controladas | `src/` |
-| 9:00–10:00 | 12. Resultados y limitaciones | Resultado **observado** de SSRF-01 a 06 (no el esperado), con DNS, HTTP total y HTTP a no autorizados; limitaciones y transición a Maurizio | `resultados/pruebas.csv` |
+| Ejecutar | `ejecutar_todos()` / `ejecutar_experimento(id)` | `ejecutar_todos()` / `ejecutar_experimento(id)` | `ejecutar_todos()` / `ejecutar_experimento(id)` |
+| Tipo | `ResultadoJWT` (dataclass plana) | `ResultadoExperimento` (anida `ExperimentoOficial`, `ResultadoSeguro` y 8 `Verificacion`) | `ResultadoDES` (dataclass plana) |
+| Cumplimiento | `r.cumple: bool` | `r.cumple` (propiedad) | `r.cumple: bool` |
+| Decisión | `r.observado` ("Aceptar", "Rechazar", "Denegar acceso") | `r.resultado.decision.value` | `r.observado` ("Aceptar", "Rechazar") |
+| Control y motivo | `r.control`, `r.motivo` | `r.resultado.control.value`, `r.resultado.motivo` | `r.control`, `r.motivo` |
+| Resumen | `resumir(res) -> dict` | `resumir(res, comparaciones) -> ResumenExperimental` | `resumir(res) -> dict` |
+| Exportar | `exportar(dir)` → `resultados_jwt.csv/.json` | `generar_evidencias(dir)` → `resultados_ssrf.csv/.json` | `exportar(dir)` → `resultados_des.csv/.json` |
+| IDs | JWT-01..06 | SSRF-01..06 | DES-01..06 |
+| Evidencias | `01-jwt/evidencias/` | `02-ssrf/evidencias/` | `03-deserialization/evidencias/` |
 
-Mensaje central: *"Según el paper, cuando una aplicación hace solicitudes salientes con datos del usuario, casi nunca se defiende bien. Las únicas defensas correctas que encontraron fueron allowlists, y por eso nuestra política parte de una allowlist."*
+Para G5 basta un adaptador por módulo que devuelva `{id, modulo, esperado, observado, control, motivo, cumple}`. En SSRF, `esperado` y `observado` se leen de `r.experimento.esperado.decision` y `r.resultado.decision`; en los otros dos módulos los campos ya existen. El resumen del Dashboard grupal debe calcularse sobre esa lista común, no sobre los tres `resumir()`, que tienen claves distintas.
+
+## Sustentación individual (10 min)
+
+Bloque de los minutos 10–20 del cronograma grupal. Conviene ensayarlo en 9 minutos.
+
+| Tiempo | Contenido | Qué mostrar |
+|---|---|---|
+| 0:00–2:00 | **Problemática.** SSR legítima frente a SSRF (CWE-918, *confused deputy* CWE-441), límite de confianza, DNS y rebinding (TOCTOU), redirecciones, SSRF directa frente a ciega, diferencia con CSRF. Extensión **hipotética** de consulta de proveedores (Proveedores, Compras, Inventario): si el backend aceptara una URL del usuario, podría alcanzar `localhost`, la red interna o `169.254.169.254`. **No afirmamos que Café Don Bigote la tenga** | Pestaña «Problemática SSRF»: SIM-03 obtiene HTTP 200 con el límite de confianza roto |
+| 2:00–4:00 | **Paper.** Wessels et al., USENIX Security 2024, RQ1–RQ4; SURFER (CPG de bytecode PHP + slicing + revisión manual); 27.078 repositorios; 237 flujos; ningún flujo con validación DNS o pinning; solo 2 apps (3 flujos) con defensa correcta, ambas con allowlist. Complementario: Jabiyev et al. (SAC '21), defensa a nivel de proxy (solo el resumen verificado) | `papers/ANALISIS.md` §2 y §8 |
+| 4:00–6:00 | **Laboratorio autorizado (PortSwigger): PENDIENTE.** No hay evidencias en `evidencias/`. Sin ellas, decirlo explícitamente y explicar qué técnicas cubre su temario (SSRF básica contra localhost/backend, filtros con listas, open redirect, ciega con OAST) y qué control de nuestro código responde a cada una. **No presentarlo como ejecutado.** Con este tiempo se puede reforzar la evidencia propia: `fase_g4_pytest.txt` y la matriz de trazabilidad | `papers/ANALISIS.md` §8.4 |
+| 6:00–9:00 | **Código y demostración.** Arquitectura (pestaña «Arquitectura y código»). Contramedidas SSRF-03 (rechazo en la validación de la resolución) y SSRF-04 (302 rechazado sin segunda solicitud). Experimentos: ejecutar SSRF-01 (catálogo en S/) y luego los seis | Líneas de la tabla siguiente |
+| 9:00–10:00 | **Resultados y cierre.** 6/6 cumplen; 5 DNS, 3 HTTP, 0 no autorizadas; reducción 1 → 0 solo en el par PRV-X; 196 pruebas del módulo, que no son 196 ataques; limitaciones (pinning modelado, una IP por nombre, sin límite de tamaño) | Dashboard y `resultados/pruebas.csv` |
+
+**Código que hay que mostrar (líneas del código final):**
+
+| Qué | Dónde |
+|---|---|
+| Allowlist (el usuario solo elige un ID) | [secure.py:72](src/secure.py#L72) `POLITICA_PROVEEDORES` y [secure.py:95](src/secure.py#L95) `validar_identificador` |
+| Rangos prohibidos e IPv4 embebida | [secure.py:46](src/secure.py#L46) y [secure.py:127](src/secure.py#L127) `ip_en_rango_prohibido` |
+| Validación de la resolución | [secure.py:138](src/secure.py#L138) `validar_resolucion` |
+| Orquestación completa | [secure.py:165](src/secure.py#L165) `consultar_proveedor_seguro` (pasos comentados del 1 al 10) |
+| Pinning modelado | [secure.py:225](src/secure.py#L225), [secure.py:234](src/secure.py#L234) y [mock_services.py:110](src/mock_services.py#L110) |
+| Redirecciones | [mock_services.py:163](src/mock_services.py#L163) (`follow_redirects=False`) y [secure.py:241](src/secure.py#L241) |
+| Oráculo experimental | [experiments.py:96](src/experiments.py#L96) `EXPERIMENTOS` y [experiments.py:154](src/experiments.py#L154) `comparar` |
+
+**Mensaje central:** *"El paper muestra que, cuando una aplicación hace solicitudes con datos del usuario, casi nunca se defiende bien, y que las defensas correctas que encontró eran allowlists. Por eso nuestra política empieza con una allowlist y no confía en el texto de la URL, sino en la IP que se va a contactar."*
+
+### 15 preguntas difíciles
+
+1. **¿Qué diferencia hay entre SSR y SSRF?**
+   - *Técnica:* una SSR es una función legítima en la que el servidor hace una solicitud (vista previa de enlaces, webhooks, catálogos). Hay SSRF cuando la entrada del usuario influye en el destino más allá de lo que el desarrollador previó (Wessels §2.2).
+   - *Feynman:* mandar al mensajero a la tienda de siempre es SSR; que un desconocido le cambie la dirección en el papel es SSRF.
+2. **¿En qué se diferencia de CSRF?**
+   - *Técnica:* en CSRF el agente engañado es el **navegador** de la víctima, que usa sus cookies; en SSRF es el **servidor**, que usa su posición en la red. Los tokens anti-CSRF no detienen una SSRF.
+   - *Feynman:* en CSRF engañan al cliente para que firme; en SSRF engañan al empleado que tiene llave del almacén.
+3. **¿Por qué allowlist y no denylist?**
+   - *Técnica:* "Denylisting is insufficient since attackers can always register or overtake new domains" (Wessels p. 6780). Las dos apps correctas del estudio usaban allowlist. Nuestro caso es el Caso 1 de OWASP. La denylist de rangos IP se mantiene solo como **segunda** capa.
+   - *Feynman:* es más seguro tener la lista de invitados que la lista de personas prohibidas, porque siempre aparece alguien nuevo.
+4. **¿Por qué validar la IP resuelta si ya validas el nombre?**
+   - *Técnica:* el servidor se conecta a una IP, no a un nombre, y un dominio permitido puede apuntar a 10.x o 127.x. SSRF-03 lo demuestra: PRV-A está permitido, pero resuelve al recurso interno y se rechaza con 1 DNS y 0 HTTP.
+   - *Feynman:* el nombre de la tienda está en la lista, pero hay que comprobar la dirección a la que realmente va el camión.
+5. **¿Qué es TOCTOU / DNS rebinding?**
+   - *Técnica:* el atacante cambia la respuesta DNS entre la validación (*time of check*) y la conexión (*time of use*). Wessels lo describe como cambiar "the targeted IP between the check and the actual request time".
+   - *Feynman:* te muestran un documento válido en la puerta y, ya dentro, cambian a la persona.
+6. **¿Qué es el IP pinning y qué tan real es el tuyo?**
+   - *Técnica:* resolver una sola vez y conectar a **esa** IP. El nuestro es **modelado**: una sola resolución, la `ResolucionValidada` adjunta a la solicitud y un transporte que rechaza otro host y registra `ip_fijada`. No abre TCP ni TLS; en producción habría que conectar a la IP conservando SNI y la verificación del certificado.
+   - *Feynman:* anotamos la dirección comprobada en el pedido y el repartidor no puede ir a otra; en el laboratorio el repartidor es de juguete.
+7. **¿Cómo manejas las redirecciones?**
+   - *Técnica:* `follow_redirects=False` y todo 3xx se rechaza (301, 302, 303, 307, 308), sin resolver ni solicitar `Location` (`test_g4_05`). Si alguien activara las redirecciones, el pinning detendría el segundo salto (`test_g4_10`).
+   - *Feynman:* si la tienda dice «vaya a otra dirección», el mensajero vuelve y avisa en lugar de ir.
+8. **¿IPv4 e IPv6?**
+   - *Técnica:* se prohíben `::1`, `fc00::/7`, `fe80::/10`, `::` y NAT64. En la auditoría G4 encontramos que `::ffff:127.0.0.1` evadía el control; ahora se extrae la IPv4 embebida, como indica la tabla de OWASP. Quedan fuera 100.64/10, multicast y fec0::/10 (documentado).
+   - *Feynman:* la misma casa con la dirección escrita en otro formato sigue siendo la misma casa.
+9. **¿Cómo garantizas que el laboratorio no sale a Internet?**
+   - *Técnica:* el resolver es una tabla `.example`; el transporte es `MockTransport` con `trust_env=False`; y una *fixture* `autouse` bloquea `getaddrinfo`, `create_connection` y `connect` (salvo loopback para asyncio). Hay pruebas que verifican que la guarda está activa.
+   - *Feynman:* el laboratorio es una maqueta con teléfonos de juguete, y además le cortamos el cable al teléfono real.
+10. **¿Por qué un transporte simulado y no un servidor local?**
+    - *Técnica:* da determinismo, cuenta cada solicitud y evita contactar servicios reales o internos. Su costo es que no prueba la pila TCP/TLS.
+    - *Feynman:* simulamos el tráfico para poder contar cada auto sin arriesgar un choque real.
+11. **¿Qué demuestran tus resultados?**
+    - *Técnica:* 6/6 experimentos cumplen los 8 criterios; 0 solicitudes no autorizadas; las 2 operaciones legítimas se conservan. Es **cumplimiento de la especificación**, no seguridad absoluta. Las pruebas de sensibilidad muestran que las métricas cambian si se rompe un control.
+    - *Feynman:* aprobamos las seis preguntas del examen que diseñamos; no significa saber todas las respuestas posibles.
+12. **¿Tus seis escenarios confirman el paper?**
+    - *Técnica:* no. El paper mide prevalencia en 27.078 proyectos PHP; nosotros verificamos una política propia en Python sobre 6 casos. Las correspondencias son ilustrativas (matriz §8.4).
+    - *Feynman:* un estudio de cientos de hospitales no se confirma con el chequeo de un paciente.
+13. **¿Qué falta para producción?**
+    - *Técnica:* pinning real con TLS, validación de todos los registros A/AAAA, proxy o firewall de egreso, segmentación, autenticación en los servicios internos, IMDSv2, límites de tamaño, tiempo y tasa, y monitorización.
+    - *Feynman:* tenemos buenas cerraduras en una puerta; un edificio real además necesita muros, guardias y cámaras.
+14. **¿Qué tiene que ver con Café Don Bigote?**
+    - *Técnica:* es un caso de referencia. Proponemos una consulta **hipotética** de precios por kg y stock a proveedores sobre sus módulos de Proveedores y Compras. No nos conectamos, no usamos sus datos y no afirmamos que sea vulnerable.
+    - *Feynman:* usamos el plano de una cafetería para diseñar la alarma, sin entrar a la cafetería.
+15. **¿Qué es la defensa en profundidad aquí?**
+    - *Técnica:* son capas independientes: allowlist, validación de la configuración, validación de la resolución (clasificación y rango IP), pinning, rechazo de redirecciones y validación de la respuesta, además de los controles de red en producción. La auditoría mostró que el rango IP no lo ejercita ningún oficial, así que se cubre con casos complementarios.
+    - *Feynman:* si un guardia se duerme, el siguiente igual detiene al intruso.

@@ -47,7 +47,8 @@ RANGOS_PROHIBIDOS = tuple(
     ipaddress.ip_network(red)
     for red in (
         "0.0.0.0/8", "10.0.0.0/8", "127.0.0.0/8", "169.254.0.0/16", "172.16.0.0/12",
-        "192.168.0.0/16", "::1/128", "fc00::/7", "fe80::/10",
+        "192.168.0.0/16", "::/128", "::1/128", "fc00::/7", "fe80::/10",
+        "64:ff9b::/96", "64:ff9b:1::/48",  # G4: NAT64 (tabla de OWASP) traduce a IPv4 internas
     )
 )
 
@@ -129,7 +130,9 @@ def ip_en_rango_prohibido(ip: str) -> bool:
         direccion = ipaddress.ip_address(ip)
     except ValueError:
         return True
-    return any(direccion in red for red in RANGOS_PROHIBIDOS)
+    # G4: ::ffff:a.b.c.d y 6to4 llevan una IPv4 dentro; se evalúan ambas formas.
+    embebida = getattr(direccion, "ipv4_mapped", None) or getattr(direccion, "sixtofour", None)
+    return any(d in red for d in (direccion, embebida) if d is not None for red in RANGOS_PROHIBIDOS)
 
 
 def validar_resolucion(destino: DestinoConfiable,
@@ -220,9 +223,12 @@ def consultar_proveedor_seguro(
     try:
         with entorno.cliente() as cliente:
             respuesta = cliente.get(destino.url, extensions={EXTENSION_RESOLUCION: resolucion})
-    except (ErrorTransporte, httpx.HTTPError) as error:
+    except ErrorTransporte as error:
         return cerrar(DecisionSegura.RESPUESTA_INESPERADA, ControlSeguridad.PINNING_MODELADO,
                       f"el transporte rechazó la solicitud ({type(error).__name__})", resolucion=resolucion)
+    except httpx.HTTPError as error:  # G4: timeout o conexión fallida no son decisiones del pinning
+        return cerrar(DecisionSegura.SERVICIO_NO_DISPONIBLE, ControlSeguridad.FAIL_CLOSED_TRANSPORTE,
+                      f"fallo del transporte ({type(error).__name__}); sin reintentos", resolucion=resolucion)
     _copiar_http(entorno, reg)
     evento = entorno.transporte.historial[-1]
     if evento.ip_fijada != resolucion.ip or evento.host != resolucion.host:

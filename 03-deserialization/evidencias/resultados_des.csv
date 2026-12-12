@@ -1,0 +1,7 @@
+id,descripcion,esperado,observado,bytes_entrada,caracteres_entrada,motivo,codigo,categoria,control,etapa_decisiva,etapas_completadas,cumple
+DES-01,Objeto con esquema válido,Aceptar,Aceptar,74,73,Producto CAFE-001 aceptado,ok,,Todas las etapas superadas: Product validado,Todas,9,True
+DES-02,Campo obligatorio ausente (quantity),Rechazar,Rechazar,58,57,Campo obligatorio ausente: quantity,campo_ausente,estructura,Esquema Product: campos obligatorios,Esquema Product (Pydantic),7,True
+DES-03,Campo desconocido (admin),Rechazar,Rechazar,89,88,Campo desconocido no permitido: admin,campo_desconocido,estructura,Esquema Product: extra='forbid',Esquema Product (Pydantic),7,True
+DES-04,Tipo de dato incorrecto (price como texto),Rechazar,Rechazar,76,75,Tipo o valor incorrecto en: price,tipo_incorrecto,tipo,Esquema Product: tipos estrictos,Esquema Product (Pydantic),7,True
+DES-05,"Entrada superior al límite (menos de 8192 caracteres, más de 8192 bytes UTF-8)",Rechazar,Rechazar,8475,4275,La entrada supera el límite de 8192 bytes,tamano_excedido,seguridad,Límite de 8192 bytes UTF-8,Tamaño en bytes,2,True
+DES-06,Solicitud de tipo de objeto arbitrario (marcador inerte __type__),Rechazar,Rechazar,110,109,No se permite solicitar tipos de objeto arbitrarios: __type__,tipo_arbitrario,seguridad,Marcadores de tipo (diagnóstico; la defensa es el esquema),Marcadores de tipo,6,True

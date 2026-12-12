@@ -40,7 +40,7 @@ ETAPAS_VISUALES: tuple[tuple[str, frozenset[ControlSeguridad]], ...] = (
     ("Resolución DNS simulada", frozenset({ControlSeguridad.FAIL_CLOSED_DNS})),
     ("Validación de la resolución", frozenset({ControlSeguridad.CLASIFICACION_DESTINO, ControlSeguridad.RANGO_IP})),
     ("Pinning modelado", frozenset({ControlSeguridad.PINNING_MODELADO})),
-    ("Comunicación HTTP simulada", frozenset()),
+    ("Comunicación HTTP simulada", frozenset({ControlSeguridad.FAIL_CLOSED_TRANSPORTE})),
     ("Control de redirecciones", frozenset({ControlSeguridad.CONTROL_REDIRECCIONES})),
     ("Validación de respuesta", frozenset({ControlSeguridad.VALIDACION_RESPUESTA})),
 )

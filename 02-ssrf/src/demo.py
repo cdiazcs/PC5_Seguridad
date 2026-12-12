@@ -128,6 +128,8 @@ def _dashboard():
     fila2[2].metric("Indebidas bloqueadas", f"{resumen.indebidas_bloqueadas}/{resumen.indebidas_total}")
     fila2[3].metric("Fallos operativos controlados",
                     f"{resumen.fallos_operativos_controlados}/{resumen.fallos_operativos_total}")
+    st.caption("Indicadores de los 6 experimentos oficiales ejecutados ahora. No son las pruebas pytest del módulo "
+               "(evidencia abajo) ni los casos complementarios, y el cumplimiento no es un porcentaje de seguridad.")
     st.button("🔄 Ejecutar nuevamente los seis experimentos", key="ssrf_btn_dashboard", on_click=_reejecutar_lote)
 
     datos = pd.DataFrame([
@@ -306,10 +308,13 @@ def _resultados():
     st.markdown("#### Tabla consolidada de los seis experimentos")
     st.dataframe(_tabla_lote(lote), hide_index=True, width="stretch")
 
-    with st.expander("Pruebas de mutación de la Fase IV (evidencia histórica, no se ejecutan aquí)"):
-        st.markdown("- Desactivar la validación de la resolución DNS → **4 pruebas fallaron**.\n"
-                    "- Desactivar el control de redirecciones → **2 pruebas fallaron**.\n"
-                    "- En ambos casos `secure.py` se restauró y su hash se verificó (ver README, Fase IV).")
+    with st.expander("Sensibilidad de las pruebas (evidencia de pytest, no se ejecuta aquí)"):
+        st.markdown("- Fase IV (manual): desactivar la validación de la resolución DNS → **4 pruebas fallaron**; "
+                    "desactivar el control de redirecciones → **2 pruebas fallaron**.\n"
+                    "- Fase G4 (automática, `tests/test_auditoria_ssrf.py`): con `monkeypatch`, una allowlist permisiva "
+                    "rompe SSRF-02, omitir la validación de la resolución rompe SSRF-03, seguir redirecciones rompe "
+                    "SSRF-04 y perder la IP fijada rompe SSRF-01.\n"
+                    "- Hallazgo: desactivar el rango IP no rompe ningún oficial; solo lo detectan los casos complementarios.")
 
     st.markdown("#### Descargas (corresponden exactamente a la ejecución mostrada)")
     d1, d2 = st.columns(2)

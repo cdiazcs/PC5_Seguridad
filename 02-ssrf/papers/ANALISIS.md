@@ -2,9 +2,15 @@
 
 **Autor:** Cristian Díaz · Grupo 12 · Ciencia de la Computación — UNI
 **Módulo:** `02-ssrf/` · **Rama:** `feature/ssrf`
-**Estado:** Fases I a V completadas: fundamentos, infraestructura simulada, demostración, contramedidas y validación formal. Los resultados experimentales propios están en §6.
+**Estado:** Fases I a V completadas y auditadas en la Fase G4 (§8): fuentes reverificadas, tres defectos corregidos y matriz de trazabilidad. Los resultados experimentales propios están en §6.
 
-> **Convención de este documento.** Lo que se marca como **[Paper]** es un resultado publicado por Wessels et al. (2024), con su página y sección en los proceedings. Lo que se marca como **[Lab — esperado]** es una predicción para nuestro laboratorio, que aún no se ha ejecutado. Ningún resultado esperado debe presentarse como observado.
+> **Convención de este documento.**
+> - **[Paper]**: resultado publicado por Wessels et al. (2024), con su página y sección en los proceedings.
+> - **[Lab]**: resultado medido en nuestro laboratorio Python sobre el entorno simulado.
+> - **[Normativa]**: recomendación de OWASP, MITRE o PortSwigger.
+> - **[Interpretación]**: lectura propia que conecta lo anterior.
+>
+> Los valores esperados (§4) se fijaron antes de ejecutar y nunca se presentan como observados.
 
 ---
 
@@ -61,7 +67,7 @@ El servidor no se conecta a un nombre, sino a la IP que obtiene al resolverlo. P
 
 ### 1.5 Redirecciones
 
-Una respuesta `3xx` con cabecera `Location` hace que muchos clientes HTTP emitan automáticamente una **segunda solicitud**. Si la validación se aplica solo a la primera URL, un destino permitido puede redirigir a uno interno (PortSwigger: *"Bypassing SSRF filters via open redirection"*). El paper clasifica esta evasión como *"singular checks"* y propone como corrección *"rechecking on each redirect or disabling redirects"* (Tabla 2, p. 6780; §3.2 D3, p. 6781). OWASP recomienda directamente: *"Disable the support for the following of the redirection in your web client."*
+Una respuesta `3xx` con cabecera `Location` hace que muchos clientes HTTP emitan automáticamente una **segunda solicitud**. Si la validación se aplica solo a la primera URL, un destino permitido puede redirigir a uno interno (PortSwigger: *"Bypassing SSRF filters via open redirection"*). El paper clasifica esta evasión como *"singular checks"* y propone como corrección *"rechecking on each redirect or disabling redirects"* (Tabla 2, p. 6780; §3.2 D3, p. 6781). OWASP recomienda directamente: *"Disable the support for the following of the redirection in your web client in order to prevent the bypass of the input validation"*.
 
 ### 1.6 SSRF directa (*in-band*) y Blind SSRF
 
@@ -197,7 +203,7 @@ En la exposición citaremos las cifras de la §5.3 y la Fig. 7 e indicaremos la 
 | H9: las únicas defensas correctas son allowlists | **Mapa cerrado `id_proveedor → destino`**; el cliente nunca envía URLs (OWASP Caso 1) |
 | H5, H12: parsers caseros y regex rotas | No parsear URLs del usuario. Las URLs de destino son constantes del servidor; si hiciera falta parsear, se usaría la biblioteca estándar y una discrepancia contaría como rechazo |
 | H6, D2: ausencia total de validación DNS | **Resolver simulado** + validación de la IP resuelta contra rangos restringidos (loopback, privados, link-local y metadatos) + **pinning** (una sola resolución) |
-| H7, H11: redirecciones seguidas por defecto | **Redirecciones deshabilitadas por defecto**; cuando la política las permita, cada salto se valida de nuevo con las mismas reglas |
+| H7, H11: redirecciones seguidas por defecto | **Redirecciones deshabilitadas** (`follow_redirects=False`) y toda respuesta 3xx rechazada. La revalidación de cada salto **no está implementada**: la política nunca permite redirecciones (auditoría G4) |
 | H7: esquemas no HTTP | Solo `https` (y `http` únicamente en el entorno de pruebas, si se justifica) |
 | H8, D4: respuestas reflejadas | Devolver solo campos estructurados y errores genéricos, sin reflejar el cuerpo ni detalles internos (relevante frente a Blind SSRF y A1) |
 | §3.3: defensas de red | Documentar el proxy de egreso y la segmentación como capa complementaria. En el laboratorio se sustituyen por un **transporte simulado** que registra intentos de conexión, sin red real |
@@ -316,7 +322,7 @@ En SSRF-04 se permite la primera solicitud simulada al proveedor autorizado, per
 | **SSRF-01** | Identificador autorizado | `PRV-A` → `proveedor-a.example` (192.0.2.10, `PROVEEDOR_AUTORIZADO`) → catálogo de café pergamino, `200` | Allowlist (D1) + validación de IP resuelta (D2) | H9 |
 | **SSRF-02** | Identificador desconocido | Identificador inexistente, o URL completa enviada por el cliente | Allowlist cerrada; se rechaza **antes de resolver** (OWASP Caso 1) | H5, H12 |
 | **SSRF-03** | Destino ficticio restringido | Destino que el resolver simulado devuelve como `admin-interno.example` (10.20.30.40, `RECURSO_RESTRINGIDO`) | Validación de la IP resuelta; una sola resolución (pinning modelado) | H6, H11 |
-| **SSRF-04** | Redirección no permitida simulada | `PRV-C` → `proveedor-c.example` responde `302` con `Location: http://admin-interno.example/admin/config` | Redirecciones no seguidas automáticamente; el salto se valida y se bloquea (D3) | H7, H11 |
+| **SSRF-04** | Redirección no permitida simulada | `PRV-C` → `proveedor-c.example` responde `302` con `Location: http://admin-interno.example/admin/config` | Redirecciones no seguidas automáticamente; el 3xx se rechaza sin resolver ni solicitar el destino de `Location` (D3) | H7, H11 |
 | **SSRF-05** | Fallo de resolución simulado | `dns-inestable.example` → `FalloResolucionError` (1 intento registrado) | *Fail-closed* con error genérico, sin detalles internos (D4 frente a A1/Blind) | H8 |
 | **SSRF-06** | Servicio legítimo tras mitigación | Con todos los controles activos, `PRV-B` → `proveedor-b.example` (198.51.100.20) → catálogo de café verde, `200` | Ausencia de falsos positivos: la mitigación no rompe la funcionalidad | §6.3 |
 
@@ -406,7 +412,7 @@ Precauciones de interpretación:
 | Fallos operativos controlados | 1/1 | SSRF-05; es un fallo de disponibilidad, **no** un ataque bloqueado |
 | **Reducción de solicitudes no autorizadas** (comparaciones equivalentes) | 1 → 0 (100 %) | Procede solo del par `PRV-X`; los demás pares tenían 0 en ambas condiciones |
 
-Las 135 pruebas automatizadas del módulo **no** son 135 ataques. Son verificaciones de infraestructura, escenarios, política y experimentos; los experimentos oficiales son 6.
+Las pruebas automatizadas del módulo (135 en la Fase V; 196 tras la auditoría G4) **no** son ataques. Son verificaciones de infraestructura, escenarios, política, interfaz, regresiones y sensibilidad. Los experimentos oficiales son 6.
 
 ### 6.6 Evaluación de la hipótesis
 
@@ -428,6 +434,19 @@ Es una verificación funcional de seis casos deterministas, no una inferencia es
 
 La mutación reveló además un **defecto de medición**: el transporte clasificaba por nombre de host aunque la solicitud llevara una IP fijada. Se corrigió para clasificar por la IP fijada y se añadió la prueba de regresión `test_10c`.
 
+**Fase G4 (automatizada, `tests/test_auditoria_ssrf.py`).** Cada control se sustituye con `monkeypatch`, solo dentro de la prueba, y se comprueba qué experimento deja de cumplir:
+
+| Mutación | Efecto observado [Lab] |
+|---|---|
+| Allowlist que acepta cualquier identificador | SSRF-02 falla en decisión, control, DNS y HTTP |
+| `validar_resolucion` desactivada | SSRF-03 falla y registra **1** solicitud no autorizada |
+| Cliente con `follow_redirects=True` | SSRF-04 falla; el pinning modelado detiene el segundo salto (0 no autorizadas) |
+| Evento HTTP sin IP fijada | SSRF-01 falla por `pinning_modelado` |
+| Contadores falsos | SSRF-01 falla en DNS, HTTP y `eventos_coherentes` |
+| `ip_en_rango_prohibido` desactivada | **Ningún oficial falla**: la capa de rango IP solo la ejercen los casos complementarios |
+
+Ejecutadas contra el código original (`HEAD`), fallan las 16 regresiones nuevas (8 de IPv6, 3 de transporte y 5 de catálogo inválido) y pasan las otras 21 pruebas del archivo. El detalle está en §8.2.
+
 ### 6.8 Relación con Wessels et al. (2024)
 
 | Hallazgo del paper (§2.3) | Observación en nuestro laboratorio |
@@ -443,7 +462,7 @@ Estas correspondencias son **ilustrativas**. El paper mide prevalencia en 27.078
 
 - **Interna:** el oráculo y la implementación los escribió el mismo autor. Se mitiga con valores esperados fijados antes en §4.1, repetidos de forma literal en las pruebas, y con la prueba de mutación.
 - **De constructo:** "no autorizado" se define por la clasificación de `TABLA_DNS`, no por una topología de red real.
-- **Externa:** solo una consulta GET de catálogo, una IP restringida y ningún vector de codificación de IP, IPv6 o rebinding con varias respuestas. Además es Python/httpx, no PHP como en el paper.
+- **Externa:** solo una consulta GET de catálogo y una IP restringida en los experimentos oficiales. Las variantes IPv6 (`::ffff:`, `::`, NAT64 y 6to4) se prueban solo como casos complementarios (G4). No hay rebinding con varias respuestas, porque el resolver devuelve una sola IP por nombre. Además es Python/httpx, no PHP como en el paper.
 - **De conclusión:** seis casos deterministas; la tasa del 100 % es de cumplimiento de la especificación, no una probabilidad de protección.
 
 ### 6.10 Limitaciones
@@ -451,6 +470,11 @@ Estas correspondencias son **ilustrativas**. El paper mide prevalencia en 27.078
 - El **pinning es modelado**: una sola resolución, una `ResolucionValidada` adjunta a la solicitud y un transporte que rechaza otro host. **No equivale** al pinning real de conexiones TCP/TLS; `MockTransport` no abre sockets.
 - Las defensas de red (egreso, segmentación, autenticación interna) solo se documentan; no se evalúan.
 - No se afirma nada sobre Café Don Bigote: la consulta de proveedores es una extensión hipotética con datos ficticios.
+- Auditoría G4:
+  - El resolver simulado devuelve **una** IP por nombre, así que la regla de OWASP de validar *todos* los registros A/AAAA no se ejercita.
+  - Quedan fuera de `RANGOS_PROHIBIDOS` 100.64.0.0/10, multicast, 255.255.255.255 y fec0::/10.
+  - No hay límite de tamaño de la respuesta: un catálogo de 5 MB se aceptó en la sonda.
+  - El *timeout* de 2 s del cliente no se ejercita con tiempo real; los fallos de transporte se simulan lanzando la excepción.
 
 ### 6.11 Conclusiones
 
@@ -458,6 +482,60 @@ Estas correspondencias son **ilustrativas**. El paper mide prevalencia en 27.078
 2. La política de cuatro capas cumplió los seis experimentos oficiales: allowlist, validación de configuración, validación de la resolución con pinning modelado y rechazo de redirecciones. Hubo 0 solicitudes no autorizadas y se conservaron las 2 operaciones legítimas.
 3. Las capas son complementarias: cada experimento indebido lo detuvo un control distinto (allowlist, DNS, redirecciones).
 4. El resultado sustenta H₁ en el modelo, pero no constituye una solución universal contra SSRF. En producción harían falta segmentación, políticas de egreso, conexión verificada a la IP con TLS correcto y autenticación de servicios internos.
+
+---
+
+## 8. Auditoría técnica y científica (Fase G4)
+
+### 8.1 Verificación de fuentes
+
+| Fuente | Cómo se verificó | Resultado |
+|---|---|---|
+| Wessels et al. (2024) | Texto extraído del PDF oficial de USENIX con la biblioteca estándar; búsqueda de cada cifra de §2 | **20/20 afirmaciones confirmadas**. Ejemplos: 30.870 / 28.325 / 27.078 repositorios; 15.308 (49,6 %); 237 → 158/71/7/1; 39/18/101 (65/36); Tabla 4 con 38/26/10 y 14 rotas; ningún uso de resolución o pinning DNS; 4 candidatos que deshabilitan redirecciones; 2 apps (3 flujos) con allowlist; 15 sinks (Apéndice 8.1); timeouts de 10 y 40 min; "only four applications" (§8). Se mantienen las inconsistencias internas señaladas en §2.3 |
+| OWASP SSRF Prevention Cheat Sheet | Consulta directa | Citas de §1 confirmadas. Se corrigió la cita sobre redirecciones (estaba truncada). Su tabla de denegación incluye `::ffff:0:0/96`, `64:ff9b::/96` y `64:ff9b:1::/48`, y advierte que `::ffff:169.254.169.254` alcanza el mismo host |
+| MITRE CWE-918 | Consulta directa | Descripción literal, abstracción *Base*, ChildOf CWE-441 y CWE-610, Top 25 de 2021 a 2025 |
+| PortSwigger (SSRF y Blind SSRF) | Consulta directa | Las cuatro citas y los dos ejemplos de URL coinciden |
+| Jabiyev et al. (SAC '21) | Crossref y Semantic Scholar; la página de ACM respondió 403 | Solo se verificaron los metadatos y el resumen (§8.3) |
+
+### 8.2 Defectos encontrados y corregidos [Lab]
+
+Los tres defectos se reprodujeron antes de modificar el código, con la sonda de la evidencia `fase_g4_pytest.txt`.
+
+| # | Defecto | Reproducción | Corrección mínima |
+|---|---|---|---|
+| 1 | `ip_en_rango_prohibido` no reconocía IPv4 dentro de IPv6 | Con una clasificación errónea del DNS, `::ffff:127.0.0.1`, `::ffff:10.20.30.40`, `::ffff:169.254.169.254` y `::` resultaban **aceptadas, con 1 solicitud HTTP emitida** | Se evalúan la forma `ipv4_mapped` y la `sixtofour`, y se añaden `::/128` y NAT64 (`secure.py`) |
+| 2 | Un *timeout* o un error de conexión se atribuían a `pinning_modelado` | `ReadTimeout` → `respuesta_inesperada / pinning_modelado` | Nuevo control `fail_closed_transporte` con decisión `servicio_no_disponible` (`secure.py`, `models.py`, `presentacion.py`) |
+| 3 | Se aceptaba un catálogo con precio NaN, infinito, cero o negativo, o con stock negativo | `aceptada` con precio `nan` | `Producto.from_dict` exige valores finitos, precio > 0 y stock ≥ 0 (`models.py`) |
+
+Los seis experimentos oficiales y sus evidencias no cambiaron: el CSV regenerado es idéntico y en el JSON solo cambia la marca de tiempo.
+
+### 8.3 Paper complementario
+
+**B. Jabiyev, O. Mirzaei, A. Kharraz y E. Kirda**, "Preventing server-side request forgery attacks", *Proceedings of the 36th Annual ACM Symposium on Applied Computing (SAC '21)*, ACM, 2021, pp. 1626–1635. DOI: https://doi.org/10.1145/3412841.3442036.
+
+[Paper, solo el resumen verificado]
+- Analizan más de 60 reportes de vulnerabilidades SSRF y concluyen que la conciencia de los desarrolladores es limitada.
+- Las defensas suelen tener fallos, e incluso las correctas presentan limitaciones de seguridad y funcionalidad.
+- Proponen un prototipo que extiende un *reverse proxy* para proteger servicios internos, y afirman prevenir los ataques sobre aplicaciones vulnerables desplegadas "with almost no loss of performance".
+
+**Pendiente:** el texto completo no es de acceso abierto (ACM 403). No citamos su metodología detallada, cifras de evaluación ni páginas internas hasta disponer del PDF.
+
+[Interpretación] Es una defensa de **capa de red/proxy**, complementaria a nuestra política de aplicación. Corresponde a las "defensas de red" de Wessels §3.3, que en nuestro laboratorio solo se documentan.
+
+### 8.4 Matriz de trazabilidad
+
+| Hallazgo o norma | Problema | Contramedida | Función implementada | Prueba | Evidencia | Limitación |
+|---|---|---|---|---|---|---|
+| [Paper] H9: las únicas defensas correctas eran allowlists (p. 6787) | Destino controlado por el usuario | Allowlist de identificadores; el cliente nunca envía URLs [Normativa: OWASP Caso 1] | `validar_identificador` ([secure.py:95](../src/secure.py#L95)), `POLITICA_PROVEEDORES` (l. 72) | `test_ssrf_02`, `test_04`, `test_g4_07` | SSRF-02: 0 DNS y 0 HTTP | Solo para destinos conocidos de antemano |
+| [Paper] H5/H12: parsers caseros y regex rotas (Tabla 4, Fig. 8) | Confusión de parser | Destino fijo del servidor y validación con `httpx.URL`; una discrepancia es rechazo [Normativa: OWASP] | `validar_configuracion` (l. 104) | `test_06`, `test_07` | Pruebas de configuración | Protege configuraciones, no URLs libres |
+| [Paper] H6: ningún flujo validaba DNS (§5.3) | El nombre permitido resuelve a una IP interna | Validar la clasificación y el rango de la IP resuelta | `validar_resolucion` (l. 138), `ip_en_rango_prohibido` (l. 127) | `test_ssrf_03`, `test_09b`, `test_g4_01`, `test_g4_08` | SSRF-03: 1 DNS, 0 HTTP | Una IP por nombre; los rangos listados en §6.10 quedan fuera |
+| [Normativa] OWASP: IPv4-mapped y NAT64 en la denegación | La IPv4 interna se oculta en IPv6 | Desempaquetar la IPv4 embebida (G4) | `ip_en_rango_prohibido` (l. 127) | `test_g4_01`, `test_g4_02` | `g4_probe_antes/despues` en `fase_g4_pytest.txt` | Ningún oficial ejerce esta capa (`test_g4_09`) |
+| [Paper] D2: DNS rebinding y pinning (pp. 6781–6782) | TOCTOU entre la validación y la conexión | Una sola resolución y solicitud asociada a la IP validada | `ResolucionValidada`, comprobación del transporte ([mock_services.py:110](../src/mock_services.py#L110)), `secure.py:234` | `test_10`, `test_11`, `test_g4_11` | `ip_fijada` en las trazas | **Pinning modelado**: sin TCP/TLS real |
+| [Paper] H7/H11 y Tabla 2: redirecciones (pp. 6780–6782) | Un destino permitido redirige a uno interno | `follow_redirects=False` y rechazo de todo 3xx | `secure.py:241`, `mock_services.py:163` | `test_ssrf_04`, `test_12`, `test_g4_05`, `test_g4_10` | SSRF-04: 1 HTTP (302), 0 no autorizadas | Sin revalidación por salto: la redirección nunca se permite |
+| [Paper] D4 y Blind SSRF | Filtrar detalles internos | Mensajes genéricos y *fail-closed* | `MENSAJES_USUARIO`, `secure.py:203` y `229` | `test_13`, `test_ssrf_05`, `test_g4_03` | SSRF-05: 1 DNS, 0 HTTP | Sin límites de tasa ni de tamaño de respuesta |
+| [Interpretación] Validación de la respuesta | Datos de un proveedor que no corresponden o son absurdos | Esquema de catálogo, proveedor coincidente y valores finitos | `Catalogo.from_dict`, `Producto.from_dict`, `secure.py:252–259` | `test_14`, `test_g4_04` | Pruebas de catálogo | Sin límite de tamaño de respuesta |
+
+**Lectura correcta [Interpretación]:** la matriz relaciona hallazgos con decisiones de diseño. Nuestros seis escenarios **no confirman estadísticamente** los resultados del paper. Los medimos en PHP de código abierto a escala (27.078 repositorios) frente a una política propia en Python sobre seis casos deterministas.
 
 ---
 

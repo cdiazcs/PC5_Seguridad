@@ -166,6 +166,7 @@ def test_cambio_repetido_entre_modulos(app):
 
 def test_resultados_de_un_modulo_no_aparecen_en_otro(app):
     ir(app, "des")
+    app.radio(key="des_seccion").set_value("Importación segura de productos").run()  # G3: importación en su sección
     boton(app, "Validar y importar").click().run()
     assert "Producto aceptado" in textos(app)
 
@@ -181,7 +182,7 @@ def test_resultados_de_un_modulo_no_aparecen_en_otro(app):
         contenido = textos(ir(app, nombre))
         assert token not in contenido and "Token VÁLIDO" not in contenido and "Producto aceptado" not in contenido
     claves = list(app.session_state.keys())  # estado de usuario y widgets con clave explícita
-    assert all(k.startswith(("ssrf_", "jwt_")) for k in claves), claves  # cada módulo con estado usa su prefijo
+    assert all(k.startswith(("ssrf_", "jwt_", "des_")) for k in claves), claves  # cada módulo con estado usa su prefijo
 
 
 def test_operaciones_sin_conexiones_externas(app, red_bloqueada):
@@ -190,6 +191,9 @@ def test_operaciones_sin_conexiones_externas(app, red_bloqueada):
     app.button(key="ssrf_btn_uno").click().run()
     app.button(key="ssrf_btn_todos").click().run()
     ir(app, "des")
+    app.radio(key="des_seccion").set_value("Experimentos oficiales").run()
+    app.button(key="des_btn_todos").click().run()
+    app.radio(key="des_seccion").set_value("Importación segura de productos").run()
     boton(app, "Validar y importar").click().run()
     ir(app, "jwt")
     app.radio(key="jwt_seccion").set_value("Experimentos oficiales").run()
