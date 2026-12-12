@@ -1,10 +1,7 @@
 import pytest
-import sys
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-
-from secure import MAX_INPUT_BYTES, DeserializationError, parse_product_json
+# conftest.py registra 03-deserialization/src como paquete "deserialization_lab".
+from deserialization_lab.secure import MAX_INPUT_BYTES, DeserializationError, parse_product_json
 
 def test_des_01():
     product = parse_product_json(

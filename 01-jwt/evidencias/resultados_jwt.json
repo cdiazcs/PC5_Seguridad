@@ -1,0 +1,102 @@
+{
+  "generado_utc": "2026-12-12T18:45:07+00:00",
+  "entorno": {
+    "python": "3.14.7",
+    "pyjwt": "2.15.1",
+    "algoritmo": "HS256"
+  },
+  "resumen": {
+    "total": 6,
+    "cumplen": 6,
+    "tasa_cumplimiento": 1.0,
+    "aceptados": 1,
+    "rechazados_autenticacion": 4,
+    "denegados_autorizacion": 1
+  },
+  "experimentos": [
+    {
+      "id": "JWT-01",
+      "descripcion": "Token válido y rol permitido",
+      "esperado": "Aceptar",
+      "observado": "Aceptar",
+      "autenticado": true,
+      "autorizado": true,
+      "motivo": "Identidad 'enoc-rosales' (empleado) autorizada para consultar_inventario",
+      "codigo": "ok",
+      "control": "Firma HS256, claims y matriz de permisos superados",
+      "firma": "Válida",
+      "permiso": "consultar_inventario",
+      "cumple": true
+    },
+    {
+      "id": "JWT-02",
+      "descripcion": "Firma inválida: payload alterado (rol a admin) sin volver a firmar",
+      "esperado": "Rechazar",
+      "observado": "Rechazar",
+      "autenticado": false,
+      "autorizado": null,
+      "motivo": "Firma inválida",
+      "codigo": "firma_invalida",
+      "control": "Verificación criptográfica HMAC-SHA256 (RFC 7515)",
+      "firma": "Inválida",
+      "permiso": "administrar_usuarios",
+      "cumple": true
+    },
+    {
+      "id": "JWT-03",
+      "descripcion": "Token expirado",
+      "esperado": "Rechazar",
+      "observado": "Rechazar",
+      "autenticado": false,
+      "autorizado": null,
+      "motivo": "Token expirado",
+      "codigo": "expirado",
+      "control": "Validación de exp (RFC 7519 §4.1.4)",
+      "firma": "Válida",
+      "permiso": "consultar_inventario",
+      "cumple": true
+    },
+    {
+      "id": "JWT-04",
+      "descripcion": "Emisor incorrecto",
+      "esperado": "Rechazar",
+      "observado": "Rechazar",
+      "autenticado": false,
+      "autorizado": null,
+      "motivo": "Emisor incorrecto",
+      "codigo": "emisor",
+      "control": "Validación de iss (RFC 8725 §3.8)",
+      "firma": "Válida",
+      "permiso": "consultar_inventario",
+      "cumple": true
+    },
+    {
+      "id": "JWT-05",
+      "descripcion": "Token válido con permisos insuficientes",
+      "esperado": "Denegar acceso",
+      "observado": "Denegar acceso",
+      "autenticado": true,
+      "autorizado": false,
+      "motivo": "Rol insuficiente: 'empleado' no tiene el permiso 'administrar_usuarios'",
+      "codigo": "permiso_insuficiente",
+      "control": "Matriz de roles y permisos (autorización)",
+      "firma": "Válida",
+      "permiso": "administrar_usuarios",
+      "cumple": true
+    },
+    {
+      "id": "JWT-06",
+      "descripcion": "Algoritmo no autorizado (HS512)",
+      "esperado": "Rechazar",
+      "observado": "Rechazar",
+      "autenticado": false,
+      "autorizado": null,
+      "motivo": "Algoritmo no autorizado",
+      "codigo": "algoritmo",
+      "control": "Lista blanca de algoritmos del servidor (RFC 8725 §3.1)",
+      "firma": "No verificada (rechazo previo)",
+      "permiso": "consultar_inventario",
+      "cumple": true
+    }
+  ]
+}

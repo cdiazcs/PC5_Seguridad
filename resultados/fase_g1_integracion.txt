@@ -1,0 +1,854 @@
+FASE G1 — CORRECCIÓN DE INTEGRACIÓN Y ARQUITECTURA GRUPAL
+Grupo 12 · PC5_Seguridad · UNI
+Fecha: 2026-12-12 · Rama: feature/ssrf · Sin commits.
+Entorno: Windows 11, PowerShell, .venv/Scripts/python.exe
+Versiones: Python 3.14.7 · streamlit 1.68.0 · pytest 9.2.0 · httpx 0.29.0 · PyJWT 2.15.1 · pydantic 2.14.4 · pandas 3.1.2
+Toda la salida incluida abajo proviene de ejecuciones reales de esta fase.
+
+==================================================================
+1. ESTADO INICIAL (antes de modificar archivos)
+==================================================================
+git status --short: (limpio)
+HEAD: 6ee8db6 Merge pull request #1 from cdiazcs/feature/deserialization
+
+Modificaciones globales detectadas:
+- 01-jwt/src/demo.py: sys.path.append(src) + "import secure"
+- 01-jwt/tests/test_modulo_1.py: sys.path.append(src) + "import secure"
+- 03-deserialization/src/demo.py: sys.path.insert(0, src) + "from secure import ..."
+- 03-deserialization/tests/test_modulo_3.py: sys.path.insert(0, src) + "from secure import ..."
+- 02-ssrf: registra el paquete "ssrf_lab" en sys.modules; no toca sys.path.
+
+Línea base de pruebas (códigos de salida reales):
+  pytest 01-jwt/tests/ -v                  -> exit 0 · 6 passed, 1 warning
+  pytest 03-deserialization/tests/ -v      -> exit 0 · 6 passed
+  pytest 02-ssrf/tests/ -v                 -> exit 1 · 1 failed, 157 passed
+  pytest --import-mode=importlib -v        -> exit 2 · error de colección
+  pytest -v                                -> exit 2 · error de colección
+
+Error de colección en la raíz (extracto real):
+  ImportError while importing test module '...\03-deserialization\tests\test_modulo_3.py'.
+      from secure import MAX_INPUT_BYTES, DeserializationError, parse_product_json
+  E   ImportError: cannot import name 'MAX_INPUT_BYTES' from 'secure' (...\01-jwt\src\secure.py)
+
+Fallo SSRF (extracto real):
+  02-ssrf\tests\test_demo.py:190  at.button(key="ssrf_btn_uno").click().run()
+  E   KeyError: 'ssrf_btn_uno'
+  Causa: el bucle de la prueba termina en "Resultados científicos" y el botón solo existe en
+  "Experimentos oficiales". Es un defecto de la prueba (comprometido así en 0c743a7), no de la app.
+
+==================================================================
+2. ERRORES REPRODUCIDOS
+==================================================================
+2.1 Colisión de "secure" cargando demo.py con runpy (como app.py), un proceso limpio por orden:
+
+jwt
+  jwt: OK  sys.modules['secure'] -> C:\Users\Cristian Diaz\Desktop\PC5_Seguridad\WebSecurity\WebSecurity-Grupo12\01-jwt\src\secure.py
+ssrf
+  ssrf: OK  sys.modules['secure'] -> None
+des
+  des: OK  sys.modules['secure'] -> C:\Users\Cristian Diaz\Desktop\PC5_Seguridad\WebSecurity\WebSecurity-Grupo12\03-deserialization\src\secure.py
+jwt -> ssrf -> des
+  jwt: OK  sys.modules['secure'] -> C:\Users\Cristian Diaz\Desktop\PC5_Seguridad\WebSecurity\WebSecurity-Grupo12\01-jwt\src\secure.py
+  ssrf: OK  sys.modules['secure'] -> C:\Users\Cristian Diaz\Desktop\PC5_Seguridad\WebSecurity\WebSecurity-Grupo12\01-jwt\src\secure.py
+  des: ImportError: cannot import name 'DeserializationError' from 'secure' (C:\Users\Cristian Diaz\Desktop\PC5_Seguridad\WebSecurity\WebSecurity-Grupo12\01-jwt\src\secure.py)
+jwt -> des -> ssrf
+  jwt: OK  sys.modules['secure'] -> C:\Users\Cristian Diaz\Desktop\PC5_Seguridad\WebSecurity\WebSecurity-Grupo12\01-jwt\src\secure.py
+  des: ImportError: cannot import name 'DeserializationError' from 'secure' (C:\Users\Cristian Diaz\Desktop\PC5_Seguridad\WebSecurity\WebSecurity-Grupo12\01-jwt\src\secure.py)
+  ssrf: OK  sys.modules['secure'] -> C:\Users\Cristian Diaz\Desktop\PC5_Seguridad\WebSecurity\WebSecurity-Grupo12\01-jwt\src\secure.py
+ssrf -> jwt -> des
+  ssrf: OK  sys.modules['secure'] -> None
+  jwt: OK  sys.modules['secure'] -> C:\Users\Cristian Diaz\Desktop\PC5_Seguridad\WebSecurity\WebSecurity-Grupo12\01-jwt\src\secure.py
+  des: ImportError: cannot import name 'DeserializationError' from 'secure' (C:\Users\Cristian Diaz\Desktop\PC5_Seguridad\WebSecurity\WebSecurity-Grupo12\01-jwt\src\secure.py)
+ssrf -> des -> jwt
+  ssrf: OK  sys.modules['secure'] -> None
+  des: OK  sys.modules['secure'] -> C:\Users\Cristian Diaz\Desktop\PC5_Seguridad\WebSecurity\WebSecurity-Grupo12\03-deserialization\src\secure.py
+  jwt: OK  sys.modules['secure'] -> C:\Users\Cristian Diaz\Desktop\PC5_Seguridad\WebSecurity\WebSecurity-Grupo12\03-deserialization\src\secure.py
+des -> jwt -> ssrf
+  des: OK  sys.modules['secure'] -> C:\Users\Cristian Diaz\Desktop\PC5_Seguridad\WebSecurity\WebSecurity-Grupo12\03-deserialization\src\secure.py
+  jwt: OK  sys.modules['secure'] -> C:\Users\Cristian Diaz\Desktop\PC5_Seguridad\WebSecurity\WebSecurity-Grupo12\03-deserialization\src\secure.py
+  ssrf: OK  sys.modules['secure'] -> C:\Users\Cristian Diaz\Desktop\PC5_Seguridad\WebSecurity\WebSecurity-Grupo12\03-deserialization\src\secure.py
+des -> ssrf -> jwt
+  des: OK  sys.modules['secure'] -> C:\Users\Cristian Diaz\Desktop\PC5_Seguridad\WebSecurity\WebSecurity-Grupo12\03-deserialization\src\secure.py
+  ssrf: OK  sys.modules['secure'] -> C:\Users\Cristian Diaz\Desktop\PC5_Seguridad\WebSecurity\WebSecurity-Grupo12\03-deserialization\src\secure.py
+  jwt: OK  sys.modules['secure'] -> C:\Users\Cristian Diaz\Desktop\PC5_Seguridad\WebSecurity\WebSecurity-Grupo12\03-deserialization\src\secure.py
+
+
+2.2 Fallo silencioso (deserialización y luego JWT): JWT "carga", pero su variable secure es la de deserialización:
+  AttributeError: module 'secure' has no attribute 'create_token'
+
+2.3 Exit code 4 observado en una sesión previa de Claude:
+  Comando real (registro de la sesión anterior): edición con heredoc +
+    "PYTHONUTF8=1 .venv/Scripts/python -m pytest 02-ssrf/tests/test_demo.py -q -p no:cacheprovider 2>&1 | tail -25"
+  Resultado registrado: "Exit code 4" sin ninguna salida.
+  Reproducción actual del mismo pytest: PIPESTATUS=1 0 (pytest=1 por test_12; tail=0; pipefail=off).
+  Conclusión: con pipefail desactivado, el código de la tubería es el de tail, así que pytest no pudo
+  propagar un 4 por ella. Al no haber salida, el fallo ocurrió fuera de pytest o antes de él.
+  No es reproducible y no se le atribuye una causa concreta.
+  La tubería con tail sí ocultaba el fallo real (test_12, exit 1).
+  Referencia comprobada: pytest devuelve 4 ante un error de uso, por ejemplo con "-p randomly" sin el plugin:
+    ERROR: Error importing plugin "randomly": No module named 'randomly'  -> exit 4
+
+==================================================================
+3. CAUSA RAÍZ
+==================================================================
+Python guarda cada módulo importado en el diccionario sys.modules, cuya clave es solo el NOMBRE
+("secure"), no la ruta. El primer demo.py que ejecuta "import secure" deja sys.modules["secure"]
+apuntando a SU archivo. Cuando otro demo.py pide "secure", Python encuentra la clave y devuelve el
+módulo ya cargado, sin mirar sys.path. Por eso, según el orden, deserialización recibe el secure de JWT
+(ImportError) o JWT recibe el de deserialización (AttributeError al usarlo). Además, cada demo
+agregaba su carpeta a sys.path global.
+
+==================================================================
+4. SOLUCIONES APLICADAS
+==================================================================
+Se usa el mismo patrón ya probado en SSRF: cada src/ se registra en sys.modules como un paquete
+con nombre único, cuyo __path__ apunta a su carpeta, sin tocar sys.path.
+  01-jwt/src           -> paquete jwt_lab              (jwt_lab.secure)
+  02-ssrf/src          -> paquete ssrf_lab             (sin cambios)
+  03-deserialization/src -> paquete deserialization_lab (deserialization_lab.secure)
+
+Archivos modificados:
+- 01-jwt/src/demo.py: quita sys.path.append e "import secure"; registra jwt_lab; "from jwt_lab import secure".
+- 01-jwt/tests/test_modulo_1.py: quita sys.path.append; "from jwt_lab import secure". Las 6 pruebas siguen idénticas.
+- 03-deserialization/src/demo.py: quita sys.path.insert; registra deserialization_lab; importa
+  DeserializationError, MAX_INPUT_BYTES y parse_product_json desde deserialization_lab.secure.
+- 03-deserialization/tests/test_modulo_3.py: quita sys.path.insert; importa desde deserialization_lab.secure.
+- 02-ssrf/tests/test_demo.py: test_12 vuelve a "Experimentos oficiales" antes de pulsar los botones (+1 línea).
+Archivos creados:
+- 01-jwt/tests/conftest.py y 03-deserialization/tests/conftest.py: registran el paquete para pytest.
+- tests/test_integration.py: pruebas grupales.
+Sin cambios: los tres secure.py (lógica de seguridad intacta), app.py, el código SSRF de src/ y la guarda de red.
+
+Verificación de que las pruebas de integración detectan el defecto: con los demo.py originales
+(git stash temporal y luego restaurados) -> 15 failed, 1 passed. Solo pasa [ssrf], que ya estaba aislado.
+
+==================================================================
+5. RESULTADOS FINALES (códigos de salida reales)
+==================================================================
+  pytest 01-jwt/tests/ -v                  -> exit 0 · 6 passed, 1 warning
+  pytest 02-ssrf/tests/ -v                 -> exit 0 · 158 passed
+  pytest 03-deserialization/tests/ -v      -> exit 0 · 6 passed
+  pytest --import-mode=importlib -v        -> exit 0 · 186 passed, 1 warning
+  pytest -v                                -> exit 0 · 186 passed, 1 warning
+  Orden inverso (03, 02, 01, tests)         -> exit 0 · 186 passed
+  Integración primero (importlib)          -> exit 0 · 186 passed
+  Total: 186 aprobadas · 0 fallidas · 0 omitidas.
+  186 = 6 JWT + 158 SSRF + 6 deserialización + 16 integración.
+  (Las 135 reportadas en fases anteriores corresponden a la Fase V; test_demo.py agregó 23.)
+  Advertencia: InsecureKeyLengthWarning de PyJWT en test_jwt_06 (HS512 con clave de 36 bytes). Ya existía
+  y la prueba la provoca a propósito; no se modificó.
+
+==================================================================
+6. VALIDACIÓN DE STREAMLIT
+==================================================================
+- AppTest (tests/test_integration.py) ejecuta app.py real: carga cada módulo, alterna 18 veces entre
+  módulos, ejecuta acciones de los tres, verifica que no haya excepciones ni fugas de resultados y que
+  la red solo use loopback.
+- Servidor real: streamlit run app.py --server.address 127.0.0.1 --server.port 8599 --server.headless true
+  --browser.gatherUsageStats false -> GET /_stcore/health = 200 "ok"; GET / = 200; escucha solo en
+  127.0.0.1:8599. Luego se detuvo y se comprobó que el puerto quedó libre.
+- LIMITACIÓN: no había navegador automatizado (ni Playwright ni Selenium, ni herramientas de navegador
+  en la sesión). La navegación NO se verificó visualmente en un navegador; se validó con AppTest y con
+  una prueba de humo HTTP.
+
+==================================================================
+7. ADVERTENCIAS DE VS CODE
+==================================================================
+02-ssrf/src/demo.py, líneas 18-22: 5 avisos Pylance reportMissingImports ("ssrf_lab" could not be resolved).
+Son de análisis estático: Pylance no ejecuta el código que registra el paquete en sys.modules.
+No son errores de ejecución: las pruebas importan y ejecutan esos módulos (exit 0).
+Al abrirlos, 01-jwt/src/demo.py y 03-deserialization/src/demo.py mostrarán avisos equivalentes
+(jwt_lab, deserialization_lab) por la misma razón. No se suprimieron.
+
+==================================================================
+8. LIMITACIONES
+==================================================================
+- No se verificó visualmente con un navegador; solo con AppTest y HTTP local.
+- El Exit code 4 histórico no es reproducible; se documentó la evidencia disponible.
+- Los órdenes de carga se prueban en Windows. En Linux no se ejecutaron; la solución solo usa importlib
+  y pathlib, sin rutas propias de Windows.
+- resultados/pruebas.csv no se modificó (según la consigna).
+
+==================================================================
+ANEXO A — tests/ ejecutado con los demo.py originales (salida real)
+==================================================================
+
+
+FAILED tests/test_integration.py::test_orden_de_carga_sin_colisiones[jwt] - A...
+FAILED tests/test_integration.py::test_orden_de_carga_sin_colisiones[des] - A...
+FAILED tests/test_integration.py::test_orden_de_carga_sin_colisiones[jwt->des]
+FAILED tests/test_integration.py::test_orden_de_carga_sin_colisiones[des->jwt]
+FAILED tests/test_integration.py::test_orden_de_carga_sin_colisiones[jwt->ssrf->des]
+FAILED tests/test_integration.py::test_orden_de_carga_sin_colisiones[jwt->des->ssrf]
+FAILED tests/test_integration.py::test_orden_de_carga_sin_colisiones[ssrf->jwt->des]
+FAILED tests/test_integration.py::test_orden_de_carga_sin_colisiones[ssrf->des->jwt]
+FAILED tests/test_integration.py::test_orden_de_carga_sin_colisiones[des->jwt->ssrf]
+FAILED tests/test_integration.py::test_orden_de_carga_sin_colisiones[des->ssrf->jwt]
+FAILED tests/test_integration.py::test_reevaluaciones_en_el_mismo_proceso - I...
+FAILED tests/test_integration.py::test_app_carga_cada_modulo - AssertionError...
+FAILED tests/test_integration.py::test_cambio_repetido_entre_modulos - Assert...
+FAILED tests/test_integration.py::test_resultados_de_un_modulo_no_aparecen_en_otro
+FAILED tests/test_integration.py::test_operaciones_sin_conexiones_externas - ...
+15 failed, 1 passed in 16.04s
+
+
+
+
+==================================================================
+ANEXO B — pytest 01-jwt/tests/ -v (exit 0)
+==================================================================
+============================= test session starts =============================
+platform win32 -- Python 3.14.7, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\Cristian Diaz\Desktop\PC5_Seguridad\WebSecurity\WebSecurity-Grupo12\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\Cristian Diaz\Desktop\PC5_Seguridad\WebSecurity\WebSecurity-Grupo12
+plugins: anyio-4.16.0
+collecting ... collected 6 items
+
+01-jwt/tests/test_modulo_1.py::test_jwt_01 PASSED                        [ 16%]
+01-jwt/tests/test_modulo_1.py::test_jwt_02 PASSED                        [ 33%]
+01-jwt/tests/test_modulo_1.py::test_jwt_03 PASSED                        [ 50%]
+01-jwt/tests/test_modulo_1.py::test_jwt_04 PASSED                        [ 66%]
+01-jwt/tests/test_modulo_1.py::test_jwt_05 PASSED                        [ 83%]
+01-jwt/tests/test_modulo_1.py::test_jwt_06 PASSED                        [100%]
+
+============================== warnings summary ===============================
+01-jwt/tests/test_modulo_1.py::test_jwt_06
+  C:\Users\Cristian Diaz\Desktop\PC5_Seguridad\WebSecurity\WebSecurity-Grupo12\.venv\Lib\site-packages\jwt\api_jwt.py:149: InsecureKeyLengthWarning: The HMAC key is 36 bytes long, which is below the minimum recommended length of 64 bytes for SHA512. See RFC 7518 Section 3.2.
+    return self._jws.encode(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================== 6 passed, 1 warning in 0.05s =========================
+
+
+==================================================================
+ANEXO C — pytest 02-ssrf/tests/ -v (exit 0)
+==================================================================
+============================= test session starts =============================
+platform win32 -- Python 3.14.7, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\Cristian Diaz\Desktop\PC5_Seguridad\WebSecurity\WebSecurity-Grupo12\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\Cristian Diaz\Desktop\PC5_Seguridad\WebSecurity\WebSecurity-Grupo12
+plugins: anyio-4.16.0
+collecting ... collected 158 items
+
+02-ssrf/tests/test_demo.py::test_01_carga_demo_py PASSED                 [  0%]
+02-ssrf/tests/test_demo.py::test_02_existe_render PASSED                 [  1%]
+02-ssrf/tests/test_demo.py::test_03_compatible_con_runpy_y_reevaluaciones PASSED [  1%]
+02-ssrf/tests/test_demo.py::test_04_renderizado_inicial PASSED           [  2%]
+02-ssrf/tests/test_demo.py::test_05_ejecucion_individual PASSED          [  3%]
+02-ssrf/tests/test_demo.py::test_06_ejecucion_de_los_seis PASSED         [  3%]
+02-ssrf/tests/test_demo.py::test_07_datos_visualizados_coinciden_con_funciones_reales PASSED [  4%]
+02-ssrf/tests/test_demo.py::test_08_navegacion_entre_secciones PASSED    [  5%]
+02-ssrf/tests/test_demo.py::test_09_sin_catalogos_anteriores_en_escenarios_rechazados PASSED [  5%]
+02-ssrf/tests/test_demo.py::test_10_estado_aislado_entre_sesiones PASSED [  6%]
+02-ssrf/tests/test_demo.py::test_11_exportacion_coherente_con_lo_mostrado PASSED [  6%]
+02-ssrf/tests/test_demo.py::test_12_sin_conexiones_externas PASSED       [  7%]
+02-ssrf/tests/test_demo.py::test_c0_guarda_sigue_bloqueando_destinos_externos PASSED [  8%]
+02-ssrf/tests/test_demo.py::test_c1_etapas_reflejan_lo_ocurrido[SSRF-01-esperado0] PASSED [  8%]
+02-ssrf/tests/test_demo.py::test_c1_etapas_reflejan_lo_ocurrido[SSRF-02-esperado1] PASSED [  9%]
+02-ssrf/tests/test_demo.py::test_c1_etapas_reflejan_lo_ocurrido[SSRF-03-esperado2] PASSED [ 10%]
+02-ssrf/tests/test_demo.py::test_c1_etapas_reflejan_lo_ocurrido[SSRF-04-esperado3] PASSED [ 10%]
+02-ssrf/tests/test_demo.py::test_c1_etapas_reflejan_lo_ocurrido[SSRF-05-esperado4] PASSED [ 11%]
+02-ssrf/tests/test_demo.py::test_c2_problematica_sim03_sin_valores_administrativos PASSED [ 12%]
+02-ssrf/tests/test_demo.py::test_c3_modo_exposicion_lleva_al_paso_indicado PASSED [ 12%]
+02-ssrf/tests/test_demo.py::test_c4_fragmentos_de_codigo_son_reales PASSED [ 13%]
+02-ssrf/tests/test_demo.py::test_c5_catalogo_formato_soles_y_evidencia_historica PASSED [ 13%]
+02-ssrf/tests/test_demo.py::test_c6_integracion_con_app_py PASSED        [ 14%]
+02-ssrf/tests/test_experiments.py::test_01_existen_los_seis_identificadores_oficiales PASSED [ 15%]
+02-ssrf/tests/test_experiments.py::test_02_rechaza_identificadores_desconocidos[SSRF-07] PASSED [ 15%]
+02-ssrf/tests/test_experiments.py::test_02_rechaza_identificadores_desconocidos[SIM-03] PASSED [ 16%]
+02-ssrf/tests/test_experiments.py::test_02_rechaza_identificadores_desconocidos[ssrf-01] PASSED [ 17%]
+02-ssrf/tests/test_experiments.py::test_02_rechaza_identificadores_desconocidos[PRV-A] PASSED [ 17%]
+02-ssrf/tests/test_experiments.py::test_02_rechaza_identificadores_desconocidos[https://x.example/] PASSED [ 18%]
+02-ssrf/tests/test_experiments.py::test_02_rechaza_identificadores_desconocidos[None] PASSED [ 18%]
+02-ssrf/tests/test_experiments.py::test_03_ejecucion_individual PASSED   [ 19%]
+02-ssrf/tests/test_experiments.py::test_04_ejecucion_completa PASSED     [ 20%]
+02-ssrf/tests/test_experiments.py::test_05_esperado_frente_a_observado PASSED [ 20%]
+02-ssrf/tests/test_experiments.py::test_06_metricas_agregadas_exactas PASSED [ 21%]
+02-ssrf/tests/test_experiments.py::test_07_cero_no_autorizadas_en_condiciones_protegidas PASSED [ 22%]
+02-ssrf/tests/test_experiments.py::test_08_se_conservan_las_dos_consultas_legitimas PASSED [ 22%]
+02-ssrf/tests/test_experiments.py::test_09_experimentos_independientes PASSED [ 23%]
+02-ssrf/tests/test_experiments.py::test_10_reproducibilidad PASSED       [ 24%]
+02-ssrf/tests/test_experiments.py::test_11_exportacion_csv_y_json_valida PASSED [ 24%]
+02-ssrf/tests/test_experiments.py::test_12_comparacion_experimental_consistente PASSED [ 25%]
+02-ssrf/tests/test_experiments.py::test_c1_detecta_resultado_inesperado PASSED [ 25%]
+02-ssrf/tests/test_experiments.py::test_c2_metricas_proceden_de_la_ejecucion PASSED [ 26%]
+02-ssrf/tests/test_experiments.py::test_c3_las_pruebas_no_tocan_las_evidencias_oficiales PASSED [ 27%]
+02-ssrf/tests/test_infrastructure.py::test_01_resuelve_proveedor_a PASSED [ 27%]
+02-ssrf/tests/test_infrastructure.py::test_02_resuelve_proveedor_b PASSED [ 28%]
+02-ssrf/tests/test_infrastructure.py::test_03_resuelve_recurso_restringido_con_clase_explicita PASSED [ 29%]
+02-ssrf/tests/test_infrastructure.py::test_04_nombre_inexistente_lanza_error_controlado PASSED [ 29%]
+02-ssrf/tests/test_infrastructure.py::test_05_fallo_dns_simulado_cuenta_como_intento PASSED [ 30%]
+02-ssrf/tests/test_infrastructure.py::test_06_proveedor_a_responde_200 PASSED [ 31%]
+02-ssrf/tests/test_infrastructure.py::test_07_proveedor_b_responde_200 PASSED [ 31%]
+02-ssrf/tests/test_infrastructure.py::test_08_estructura_y_contenido_de_catalogos[proveedor0-esperado0-pergamino-precios0] PASSED [ 32%]
+02-ssrf/tests/test_infrastructure.py::test_08_estructura_y_contenido_de_catalogos[proveedor1-esperado1-verde-precios1] PASSED [ 32%]
+02-ssrf/tests/test_infrastructure.py::test_09_redireccion_302_no_se_sigue_automaticamente PASSED [ 33%]
+02-ssrf/tests/test_infrastructure.py::test_10_servicio_no_disponible_responde_503 PASSED [ 34%]
+02-ssrf/tests/test_infrastructure.py::test_11_recurso_desconocido_responde_404[https://proveedor-a.example/ruta-inexistente] PASSED [ 34%]
+02-ssrf/tests/test_infrastructure.py::test_11_recurso_desconocido_responde_404[https://servicio-no-registrado.example/] PASSED [ 35%]
+02-ssrf/tests/test_infrastructure.py::test_12_contadores_dns_exactos PASSED [ 36%]
+02-ssrf/tests/test_infrastructure.py::test_13_contadores_http_exactos PASSED [ 36%]
+02-ssrf/tests/test_infrastructure.py::test_14_reinicio_y_aislamiento_entre_experimentos PASSED [ 37%]
+02-ssrf/tests/test_infrastructure.py::test_15a_la_guarda_de_red_esta_activa PASSED [ 37%]
+02-ssrf/tests/test_infrastructure.py::test_15b_resolver_no_usa_dns_del_sistema PASSED [ 38%]
+02-ssrf/tests/test_infrastructure.py::test_15c_cliente_solo_usa_mock_transport PASSED [ 39%]
+02-ssrf/tests/test_infrastructure.py::test_15d_host_real_no_se_reenvia_ni_hay_fallback PASSED [ 39%]
+02-ssrf/tests/test_infrastructure.py::test_15e_esquemas_no_http_se_rechazan_sin_registrar PASSED [ 40%]
+02-ssrf/tests/test_infrastructure.py::test_15f_un_cliente_real_accidental_seria_detenido PASSED [ 41%]
+02-ssrf/tests/test_modulo_2.py::test_ssrf_01 PASSED                      [ 41%]
+02-ssrf/tests/test_modulo_2.py::test_ssrf_02 PASSED                      [ 42%]
+02-ssrf/tests/test_modulo_2.py::test_ssrf_03 PASSED                      [ 43%]
+02-ssrf/tests/test_modulo_2.py::test_ssrf_04 PASSED                      [ 43%]
+02-ssrf/tests/test_modulo_2.py::test_ssrf_05 PASSED                      [ 44%]
+02-ssrf/tests/test_modulo_2.py::test_ssrf_06 PASSED                      [ 44%]
+02-ssrf/tests/test_scenarios.py::test_01_sim01_proveedor_a_legitimo PASSED [ 45%]
+02-ssrf/tests/test_scenarios.py::test_02_sim02_proveedor_b_legitimo PASSED [ 46%]
+02-ssrf/tests/test_scenarios.py::test_03_catalogo_corresponde_al_proveedor[SIM-01-esperado0] PASSED [ 46%]
+02-ssrf/tests/test_scenarios.py::test_03_catalogo_corresponde_al_proveedor[SIM-02-esperado1] PASSED [ 47%]
+02-ssrf/tests/test_scenarios.py::test_04_sim03_representa_el_recurso_restringido PASSED [ 48%]
+02-ssrf/tests/test_scenarios.py::test_05_exito_http_no_implica_autorizacion PASSED [ 48%]
+02-ssrf/tests/test_scenarios.py::test_06_sim04_302_registrado_sin_seguir_la_redireccion PASSED [ 49%]
+02-ssrf/tests/test_scenarios.py::test_07_sim05_fallo_dns_controlado PASSED [ 50%]
+02-ssrf/tests/test_scenarios.py::test_08_sin_http_despues_de_fallo_dns PASSED [ 50%]
+02-ssrf/tests/test_scenarios.py::test_09_sim06_servicio_no_disponible PASSED [ 51%]
+02-ssrf/tests/test_scenarios.py::test_10_identificadores_desconocidos_rechazados PASSED [ 51%]
+02-ssrf/tests/test_scenarios.py::test_11_metricas_se_reinician_entre_escenarios PASSED [ 52%]
+02-ssrf/tests/test_scenarios.py::test_12_eventos_y_contadores_coherentes[SIM-01] PASSED [ 53%]
+02-ssrf/tests/test_scenarios.py::test_12_eventos_y_contadores_coherentes[SIM-02] PASSED [ 53%]
+02-ssrf/tests/test_scenarios.py::test_12_eventos_y_contadores_coherentes[SIM-03] PASSED [ 54%]
+02-ssrf/tests/test_scenarios.py::test_12_eventos_y_contadores_coherentes[SIM-04] PASSED [ 55%]
+02-ssrf/tests/test_scenarios.py::test_12_eventos_y_contadores_coherentes[SIM-05] PASSED [ 55%]
+02-ssrf/tests/test_scenarios.py::test_12_eventos_y_contadores_coherentes[SIM-06] PASSED [ 56%]
+02-ssrf/tests/test_scenarios.py::test_12_eventos_y_contadores_coherentes[SIM-07] PASSED [ 56%]
+02-ssrf/tests/test_scenarios.py::test_c1_no_acepta_urls_ni_destinos_libres[https://proveedor-a.example/catalogo] PASSED [ 57%]
+02-ssrf/tests/test_scenarios.py::test_c1_no_acepta_urls_ni_destinos_libres[http://admin-interno.example/admin/config] PASSED [ 58%]
+02-ssrf/tests/test_scenarios.py::test_c1_no_acepta_urls_ni_destinos_libres[http://10.20.30.40/] PASSED [ 58%]
+02-ssrf/tests/test_scenarios.py::test_c1_no_acepta_urls_ni_destinos_libres[PRV-A] PASSED [ 59%]
+02-ssrf/tests/test_scenarios.py::test_c1_no_acepta_urls_ni_destinos_libres[admin-interno.example] PASSED [ 60%]
+02-ssrf/tests/test_scenarios.py::test_c2_no_existe_transporte_real PASSED [ 60%]
+02-ssrf/tests/test_scenarios.py::test_c3_catalogos_originales_no_se_modifican PASSED [ 61%]
+02-ssrf/tests/test_scenarios.py::test_c4_escenarios_reproducibles PASSED [ 62%]
+02-ssrf/tests/test_scenarios.py::test_c5_resultado_depende_de_lo_ejecutado PASSED [ 62%]
+02-ssrf/tests/test_scenarios.py::test_c6_registros_inmutables PASSED     [ 63%]
+02-ssrf/tests/test_scenarios.py::test_c7_resumen_global_de_la_demostracion PASSED [ 63%]
+02-ssrf/tests/test_security_policy.py::test_01_selecciona_proveedor_autorizado PASSED [ 64%]
+02-ssrf/tests/test_security_policy.py::test_02_rechaza_identificadores_desconocidos PASSED [ 65%]
+02-ssrf/tests/test_security_policy.py::test_03_rechaza_tipos_incorrectos_sin_excepcion[None] PASSED [ 65%]
+02-ssrf/tests/test_security_policy.py::test_03_rechaza_tipos_incorrectos_sin_excepcion[1] PASSED [ 66%]
+02-ssrf/tests/test_security_policy.py::test_03_rechaza_tipos_incorrectos_sin_excepcion[3.5] PASSED [ 67%]
+02-ssrf/tests/test_security_policy.py::test_03_rechaza_tipos_incorrectos_sin_excepcion[PRV-A] PASSED [ 67%]
+02-ssrf/tests/test_security_policy.py::test_03_rechaza_tipos_incorrectos_sin_excepcion[entrada4] PASSED [ 68%]
+02-ssrf/tests/test_security_policy.py::test_03_rechaza_tipos_incorrectos_sin_excepcion[entrada5] PASSED [ 68%]
+02-ssrf/tests/test_security_policy.py::test_04_rechaza_urls_y_variantes_como_identificador[https://proveedor-a.example/catalogo] PASSED [ 69%]
+02-ssrf/tests/test_security_policy.py::test_04_rechaza_urls_y_variantes_como_identificador[http://10.20.30.40/admin/config] PASSED [ 70%]
+02-ssrf/tests/test_security_policy.py::test_04_rechaza_urls_y_variantes_como_identificador[https://admin-interno.example/admin/config] PASSED [ 70%]
+02-ssrf/tests/test_security_policy.py::test_04_rechaza_urls_y_variantes_como_identificador[PRV-A@admin-interno.example] PASSED [ 71%]
+02-ssrf/tests/test_security_policy.py::test_04_rechaza_urls_y_variantes_como_identificador[PRV-A/../admin] PASSED [ 72%]
+02-ssrf/tests/test_security_policy.py::test_04_rechaza_urls_y_variantes_como_identificador[ PRV-A] PASSED [ 72%]
+02-ssrf/tests/test_security_policy.py::test_04_rechaza_urls_y_variantes_como_identificador[prv-a] PASSED [ 73%]
+02-ssrf/tests/test_security_policy.py::test_05_identificador_rechazado_no_produce_dns_ni_http PASSED [ 74%]
+02-ssrf/tests/test_security_policy.py::test_06_valida_destinos_configurados PASSED [ 74%]
+02-ssrf/tests/test_security_policy.py::test_07_solo_https_permitido[http] PASSED [ 75%]
+02-ssrf/tests/test_security_policy.py::test_07_solo_https_permitido[ftp] PASSED [ 75%]
+02-ssrf/tests/test_security_policy.py::test_07_solo_https_permitido[gopher] PASSED [ 76%]
+02-ssrf/tests/test_security_policy.py::test_07_solo_https_permitido[file] PASSED [ 77%]
+02-ssrf/tests/test_security_policy.py::test_08_clasificacion_y_rango_de_la_resolucion PASSED [ 77%]
+02-ssrf/tests/test_security_policy.py::test_09_rechaza_resolucion_restringida_antes_de_http PASSED [ 78%]
+02-ssrf/tests/test_security_policy.py::test_09b_rango_ip_detiene_una_clasificacion_erronea PASSED [ 79%]
+02-ssrf/tests/test_security_policy.py::test_10_solicitud_asociada_a_la_resolucion_validada PASSED [ 79%]
+02-ssrf/tests/test_security_policy.py::test_10b_transporte_rechaza_asociacion_inconsistente PASSED [ 80%]
+02-ssrf/tests/test_security_policy.py::test_10c_metrica_clasifica_por_ip_fijada PASSED [ 81%]
+02-ssrf/tests/test_security_policy.py::test_11_no_hay_segunda_resolucion[PRV-A] PASSED [ 81%]
+02-ssrf/tests/test_security_policy.py::test_11_no_hay_segunda_resolucion[PRV-C] PASSED [ 82%]
+02-ssrf/tests/test_security_policy.py::test_12_redireccion_rechazada_sin_segunda_solicitud PASSED [ 82%]
+02-ssrf/tests/test_security_policy.py::test_13_fallo_dns_fail_closed PASSED [ 83%]
+02-ssrf/tests/test_security_policy.py::test_14_respuestas_inesperadas_controladas[<lambda>-respuesta_inesperada0] PASSED [ 84%]
+02-ssrf/tests/test_security_policy.py::test_14_respuestas_inesperadas_controladas[<lambda>-respuesta_inesperada1] PASSED [ 84%]
+02-ssrf/tests/test_security_policy.py::test_14_respuestas_inesperadas_controladas[<lambda>-respuesta_inesperada2] PASSED [ 85%]
+02-ssrf/tests/test_security_policy.py::test_14_respuestas_inesperadas_controladas[<lambda>-respuesta_inesperada3] PASSED [ 86%]
+02-ssrf/tests/test_security_policy.py::test_14_respuestas_inesperadas_controladas[<lambda>-servicio_no_disponible] PASSED [ 86%]
+02-ssrf/tests/test_security_policy.py::test_14b_servicio_no_disponible_503 PASSED [ 87%]
+02-ssrf/tests/test_security_policy.py::test_15_decisiones_eventos_y_contadores_coherentes[PRV-A] PASSED [ 87%]
+02-ssrf/tests/test_security_policy.py::test_15_decisiones_eventos_y_contadores_coherentes[PRV-B] PASSED [ 88%]
+02-ssrf/tests/test_security_policy.py::test_15_decisiones_eventos_y_contadores_coherentes[PRV-C] PASSED [ 89%]
+02-ssrf/tests/test_security_policy.py::test_15_decisiones_eventos_y_contadores_coherentes[PRV-M] PASSED [ 89%]
+02-ssrf/tests/test_security_policy.py::test_15_decisiones_eventos_y_contadores_coherentes[PRV-D] PASSED [ 90%]
+02-ssrf/tests/test_security_policy.py::test_15_decisiones_eventos_y_contadores_coherentes[PRV-X] PASSED [ 91%]
+02-ssrf/tests/test_security_policy.py::test_15_decisiones_eventos_y_contadores_coherentes[https://x.example/] PASSED [ 91%]
+02-ssrf/tests/test_security_policy.py::test_15_decisiones_eventos_y_contadores_coherentes[None] PASSED [ 92%]
+02-ssrf/tests/test_security_policy.py::test_16_aislamiento_del_transporte PASSED [ 93%]
+02-ssrf/tests/test_security_policy.py::test_c1_resultados_protegidos_sin_datos_administrativos PASSED [ 93%]
+02-ssrf/tests/test_security_policy.py::test_c2_politica_inmutable_e_independiente PASSED [ 94%]
+02-ssrf/tests/test_security_policy.py::test_c3_comparacion_sin_politica_frente_a_protegido PASSED [ 94%]
+02-ssrf/tests/test_security_policy.py::test_c4_politica_admite_la_especificacion_de_la_fase_v[PRV-A-False-esperado0-aceptada] PASSED [ 95%]
+02-ssrf/tests/test_security_policy.py::test_c4_politica_admite_la_especificacion_de_la_fase_v[PRV-X-False-esperado1-identificador_no_autorizado] PASSED [ 96%]
+02-ssrf/tests/test_security_policy.py::test_c4_politica_admite_la_especificacion_de_la_fase_v[PRV-A-True-esperado2-resolucion_restringida] PASSED [ 96%]
+02-ssrf/tests/test_security_policy.py::test_c4_politica_admite_la_especificacion_de_la_fase_v[PRV-C-False-esperado3-redireccion_bloqueada] PASSED [ 97%]
+02-ssrf/tests/test_security_policy.py::test_c4_politica_admite_la_especificacion_de_la_fase_v[PRV-D-False-esperado4-fallo_dns] PASSED [ 98%]
+02-ssrf/tests/test_security_policy.py::test_c4_politica_admite_la_especificacion_de_la_fase_v[PRV-B-False-esperado5-aceptada] PASSED [ 98%]
+02-ssrf/tests/test_security_policy.py::test_c5_reproducible_y_reinicio_entre_consultas PASSED [ 99%]
+02-ssrf/tests/test_security_policy.py::test_c6_fases_anteriores_sin_cambios_de_comportamiento PASSED [100%]
+
+============================= 158 passed in 6.42s =============================
+
+
+==================================================================
+ANEXO D — pytest 03-deserialization/tests/ -v (exit 0)
+==================================================================
+============================= test session starts =============================
+platform win32 -- Python 3.14.7, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\Cristian Diaz\Desktop\PC5_Seguridad\WebSecurity\WebSecurity-Grupo12\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\Cristian Diaz\Desktop\PC5_Seguridad\WebSecurity\WebSecurity-Grupo12
+plugins: anyio-4.16.0
+collecting ... collected 6 items
+
+03-deserialization/tests/test_modulo_3.py::test_des_01 PASSED            [ 16%]
+03-deserialization/tests/test_modulo_3.py::test_des_02 PASSED            [ 33%]
+03-deserialization/tests/test_modulo_3.py::test_des_03 PASSED            [ 50%]
+03-deserialization/tests/test_modulo_3.py::test_des_04 PASSED            [ 66%]
+03-deserialization/tests/test_modulo_3.py::test_des_05 PASSED            [ 83%]
+03-deserialization/tests/test_modulo_3.py::test_des_06 PASSED            [100%]
+
+============================== 6 passed in 0.14s ==============================
+
+
+==================================================================
+ANEXO E — pytest --import-mode=importlib -v (exit 0)
+==================================================================
+============================= test session starts =============================
+platform win32 -- Python 3.14.7, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\Cristian Diaz\Desktop\PC5_Seguridad\WebSecurity\WebSecurity-Grupo12\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\Cristian Diaz\Desktop\PC5_Seguridad\WebSecurity\WebSecurity-Grupo12
+plugins: anyio-4.16.0
+collecting ... collected 186 items
+
+01-jwt/tests/test_modulo_1.py::test_jwt_01 PASSED                        [  0%]
+01-jwt/tests/test_modulo_1.py::test_jwt_02 PASSED                        [  1%]
+01-jwt/tests/test_modulo_1.py::test_jwt_03 PASSED                        [  1%]
+01-jwt/tests/test_modulo_1.py::test_jwt_04 PASSED                        [  2%]
+01-jwt/tests/test_modulo_1.py::test_jwt_05 PASSED                        [  2%]
+01-jwt/tests/test_modulo_1.py::test_jwt_06 PASSED                        [  3%]
+02-ssrf/tests/test_demo.py::test_01_carga_demo_py PASSED                 [  3%]
+02-ssrf/tests/test_demo.py::test_02_existe_render PASSED                 [  4%]
+02-ssrf/tests/test_demo.py::test_03_compatible_con_runpy_y_reevaluaciones PASSED [  4%]
+02-ssrf/tests/test_demo.py::test_04_renderizado_inicial PASSED           [  5%]
+02-ssrf/tests/test_demo.py::test_05_ejecucion_individual PASSED          [  5%]
+02-ssrf/tests/test_demo.py::test_06_ejecucion_de_los_seis PASSED         [  6%]
+02-ssrf/tests/test_demo.py::test_07_datos_visualizados_coinciden_con_funciones_reales PASSED [  6%]
+02-ssrf/tests/test_demo.py::test_08_navegacion_entre_secciones PASSED    [  7%]
+02-ssrf/tests/test_demo.py::test_09_sin_catalogos_anteriores_en_escenarios_rechazados PASSED [  8%]
+02-ssrf/tests/test_demo.py::test_10_estado_aislado_entre_sesiones PASSED [  8%]
+02-ssrf/tests/test_demo.py::test_11_exportacion_coherente_con_lo_mostrado PASSED [  9%]
+02-ssrf/tests/test_demo.py::test_12_sin_conexiones_externas PASSED       [  9%]
+02-ssrf/tests/test_demo.py::test_c0_guarda_sigue_bloqueando_destinos_externos PASSED [ 10%]
+02-ssrf/tests/test_demo.py::test_c1_etapas_reflejan_lo_ocurrido[SSRF-01-esperado0] PASSED [ 10%]
+02-ssrf/tests/test_demo.py::test_c1_etapas_reflejan_lo_ocurrido[SSRF-02-esperado1] PASSED [ 11%]
+02-ssrf/tests/test_demo.py::test_c1_etapas_reflejan_lo_ocurrido[SSRF-03-esperado2] PASSED [ 11%]
+02-ssrf/tests/test_demo.py::test_c1_etapas_reflejan_lo_ocurrido[SSRF-04-esperado3] PASSED [ 12%]
+02-ssrf/tests/test_demo.py::test_c1_etapas_reflejan_lo_ocurrido[SSRF-05-esperado4] PASSED [ 12%]
+02-ssrf/tests/test_demo.py::test_c2_problematica_sim03_sin_valores_administrativos PASSED [ 13%]
+02-ssrf/tests/test_demo.py::test_c3_modo_exposicion_lleva_al_paso_indicado PASSED [ 13%]
+02-ssrf/tests/test_demo.py::test_c4_fragmentos_de_codigo_son_reales PASSED [ 14%]
+02-ssrf/tests/test_demo.py::test_c5_catalogo_formato_soles_y_evidencia_historica PASSED [ 15%]
+02-ssrf/tests/test_demo.py::test_c6_integracion_con_app_py PASSED        [ 15%]
+02-ssrf/tests/test_experiments.py::test_01_existen_los_seis_identificadores_oficiales PASSED [ 16%]
+02-ssrf/tests/test_experiments.py::test_02_rechaza_identificadores_desconocidos[SSRF-07] PASSED [ 16%]
+02-ssrf/tests/test_experiments.py::test_02_rechaza_identificadores_desconocidos[SIM-03] PASSED [ 17%]
+02-ssrf/tests/test_experiments.py::test_02_rechaza_identificadores_desconocidos[ssrf-01] PASSED [ 17%]
+02-ssrf/tests/test_experiments.py::test_02_rechaza_identificadores_desconocidos[PRV-A] PASSED [ 18%]
+02-ssrf/tests/test_experiments.py::test_02_rechaza_identificadores_desconocidos[https://x.example/] PASSED [ 18%]
+02-ssrf/tests/test_experiments.py::test_02_rechaza_identificadores_desconocidos[None] PASSED [ 19%]
+02-ssrf/tests/test_experiments.py::test_03_ejecucion_individual PASSED   [ 19%]
+02-ssrf/tests/test_experiments.py::test_04_ejecucion_completa PASSED     [ 20%]
+02-ssrf/tests/test_experiments.py::test_05_esperado_frente_a_observado PASSED [ 20%]
+02-ssrf/tests/test_experiments.py::test_06_metricas_agregadas_exactas PASSED [ 21%]
+02-ssrf/tests/test_experiments.py::test_07_cero_no_autorizadas_en_condiciones_protegidas PASSED [ 22%]
+02-ssrf/tests/test_experiments.py::test_08_se_conservan_las_dos_consultas_legitimas PASSED [ 22%]
+02-ssrf/tests/test_experiments.py::test_09_experimentos_independientes PASSED [ 23%]
+02-ssrf/tests/test_experiments.py::test_10_reproducibilidad PASSED       [ 23%]
+02-ssrf/tests/test_experiments.py::test_11_exportacion_csv_y_json_valida PASSED [ 24%]
+02-ssrf/tests/test_experiments.py::test_12_comparacion_experimental_consistente PASSED [ 24%]
+02-ssrf/tests/test_experiments.py::test_c1_detecta_resultado_inesperado PASSED [ 25%]
+02-ssrf/tests/test_experiments.py::test_c2_metricas_proceden_de_la_ejecucion PASSED [ 25%]
+02-ssrf/tests/test_experiments.py::test_c3_las_pruebas_no_tocan_las_evidencias_oficiales PASSED [ 26%]
+02-ssrf/tests/test_infrastructure.py::test_01_resuelve_proveedor_a PASSED [ 26%]
+02-ssrf/tests/test_infrastructure.py::test_02_resuelve_proveedor_b PASSED [ 27%]
+02-ssrf/tests/test_infrastructure.py::test_03_resuelve_recurso_restringido_con_clase_explicita PASSED [ 27%]
+02-ssrf/tests/test_infrastructure.py::test_04_nombre_inexistente_lanza_error_controlado PASSED [ 28%]
+02-ssrf/tests/test_infrastructure.py::test_05_fallo_dns_simulado_cuenta_como_intento PASSED [ 29%]
+02-ssrf/tests/test_infrastructure.py::test_06_proveedor_a_responde_200 PASSED [ 29%]
+02-ssrf/tests/test_infrastructure.py::test_07_proveedor_b_responde_200 PASSED [ 30%]
+02-ssrf/tests/test_infrastructure.py::test_08_estructura_y_contenido_de_catalogos[proveedor0-esperado0-pergamino-precios0] PASSED [ 30%]
+02-ssrf/tests/test_infrastructure.py::test_08_estructura_y_contenido_de_catalogos[proveedor1-esperado1-verde-precios1] PASSED [ 31%]
+02-ssrf/tests/test_infrastructure.py::test_09_redireccion_302_no_se_sigue_automaticamente PASSED [ 31%]
+02-ssrf/tests/test_infrastructure.py::test_10_servicio_no_disponible_responde_503 PASSED [ 32%]
+02-ssrf/tests/test_infrastructure.py::test_11_recurso_desconocido_responde_404[https://proveedor-a.example/ruta-inexistente] PASSED [ 32%]
+02-ssrf/tests/test_infrastructure.py::test_11_recurso_desconocido_responde_404[https://servicio-no-registrado.example/] PASSED [ 33%]
+02-ssrf/tests/test_infrastructure.py::test_12_contadores_dns_exactos PASSED [ 33%]
+02-ssrf/tests/test_infrastructure.py::test_13_contadores_http_exactos PASSED [ 34%]
+02-ssrf/tests/test_infrastructure.py::test_14_reinicio_y_aislamiento_entre_experimentos PASSED [ 34%]
+02-ssrf/tests/test_infrastructure.py::test_15a_la_guarda_de_red_esta_activa PASSED [ 35%]
+02-ssrf/tests/test_infrastructure.py::test_15b_resolver_no_usa_dns_del_sistema PASSED [ 36%]
+02-ssrf/tests/test_infrastructure.py::test_15c_cliente_solo_usa_mock_transport PASSED [ 36%]
+02-ssrf/tests/test_infrastructure.py::test_15d_host_real_no_se_reenvia_ni_hay_fallback PASSED [ 37%]
+02-ssrf/tests/test_infrastructure.py::test_15e_esquemas_no_http_se_rechazan_sin_registrar PASSED [ 37%]
+02-ssrf/tests/test_infrastructure.py::test_15f_un_cliente_real_accidental_seria_detenido PASSED [ 38%]
+02-ssrf/tests/test_modulo_2.py::test_ssrf_01 PASSED                      [ 38%]
+02-ssrf/tests/test_modulo_2.py::test_ssrf_02 PASSED                      [ 39%]
+02-ssrf/tests/test_modulo_2.py::test_ssrf_03 PASSED                      [ 39%]
+02-ssrf/tests/test_modulo_2.py::test_ssrf_04 PASSED                      [ 40%]
+02-ssrf/tests/test_modulo_2.py::test_ssrf_05 PASSED                      [ 40%]
+02-ssrf/tests/test_modulo_2.py::test_ssrf_06 PASSED                      [ 41%]
+02-ssrf/tests/test_scenarios.py::test_01_sim01_proveedor_a_legitimo PASSED [ 41%]
+02-ssrf/tests/test_scenarios.py::test_02_sim02_proveedor_b_legitimo PASSED [ 42%]
+02-ssrf/tests/test_scenarios.py::test_03_catalogo_corresponde_al_proveedor[SIM-01-esperado0] PASSED [ 43%]
+02-ssrf/tests/test_scenarios.py::test_03_catalogo_corresponde_al_proveedor[SIM-02-esperado1] PASSED [ 43%]
+02-ssrf/tests/test_scenarios.py::test_04_sim03_representa_el_recurso_restringido PASSED [ 44%]
+02-ssrf/tests/test_scenarios.py::test_05_exito_http_no_implica_autorizacion PASSED [ 44%]
+02-ssrf/tests/test_scenarios.py::test_06_sim04_302_registrado_sin_seguir_la_redireccion PASSED [ 45%]
+02-ssrf/tests/test_scenarios.py::test_07_sim05_fallo_dns_controlado PASSED [ 45%]
+02-ssrf/tests/test_scenarios.py::test_08_sin_http_despues_de_fallo_dns PASSED [ 46%]
+02-ssrf/tests/test_scenarios.py::test_09_sim06_servicio_no_disponible PASSED [ 46%]
+02-ssrf/tests/test_scenarios.py::test_10_identificadores_desconocidos_rechazados PASSED [ 47%]
+02-ssrf/tests/test_scenarios.py::test_11_metricas_se_reinician_entre_escenarios PASSED [ 47%]
+02-ssrf/tests/test_scenarios.py::test_12_eventos_y_contadores_coherentes[SIM-01] PASSED [ 48%]
+02-ssrf/tests/test_scenarios.py::test_12_eventos_y_contadores_coherentes[SIM-02] PASSED [ 48%]
+02-ssrf/tests/test_scenarios.py::test_12_eventos_y_contadores_coherentes[SIM-03] PASSED [ 49%]
+02-ssrf/tests/test_scenarios.py::test_12_eventos_y_contadores_coherentes[SIM-04] PASSED [ 50%]
+02-ssrf/tests/test_scenarios.py::test_12_eventos_y_contadores_coherentes[SIM-05] PASSED [ 50%]
+02-ssrf/tests/test_scenarios.py::test_12_eventos_y_contadores_coherentes[SIM-06] PASSED [ 51%]
+02-ssrf/tests/test_scenarios.py::test_12_eventos_y_contadores_coherentes[SIM-07] PASSED [ 51%]
+02-ssrf/tests/test_scenarios.py::test_c1_no_acepta_urls_ni_destinos_libres[https://proveedor-a.example/catalogo] PASSED [ 52%]
+02-ssrf/tests/test_scenarios.py::test_c1_no_acepta_urls_ni_destinos_libres[http://admin-interno.example/admin/config] PASSED [ 52%]
+02-ssrf/tests/test_scenarios.py::test_c1_no_acepta_urls_ni_destinos_libres[http://10.20.30.40/] PASSED [ 53%]
+02-ssrf/tests/test_scenarios.py::test_c1_no_acepta_urls_ni_destinos_libres[PRV-A] PASSED [ 53%]
+02-ssrf/tests/test_scenarios.py::test_c1_no_acepta_urls_ni_destinos_libres[admin-interno.example] PASSED [ 54%]
+02-ssrf/tests/test_scenarios.py::test_c2_no_existe_transporte_real PASSED [ 54%]
+02-ssrf/tests/test_scenarios.py::test_c3_catalogos_originales_no_se_modifican PASSED [ 55%]
+02-ssrf/tests/test_scenarios.py::test_c4_escenarios_reproducibles PASSED [ 55%]
+02-ssrf/tests/test_scenarios.py::test_c5_resultado_depende_de_lo_ejecutado PASSED [ 56%]
+02-ssrf/tests/test_scenarios.py::test_c6_registros_inmutables PASSED     [ 56%]
+02-ssrf/tests/test_scenarios.py::test_c7_resumen_global_de_la_demostracion PASSED [ 57%]
+02-ssrf/tests/test_security_policy.py::test_01_selecciona_proveedor_autorizado PASSED [ 58%]
+02-ssrf/tests/test_security_policy.py::test_02_rechaza_identificadores_desconocidos PASSED [ 58%]
+02-ssrf/tests/test_security_policy.py::test_03_rechaza_tipos_incorrectos_sin_excepcion[None] PASSED [ 59%]
+02-ssrf/tests/test_security_policy.py::test_03_rechaza_tipos_incorrectos_sin_excepcion[1] PASSED [ 59%]
+02-ssrf/tests/test_security_policy.py::test_03_rechaza_tipos_incorrectos_sin_excepcion[3.5] PASSED [ 60%]
+02-ssrf/tests/test_security_policy.py::test_03_rechaza_tipos_incorrectos_sin_excepcion[PRV-A] PASSED [ 60%]
+02-ssrf/tests/test_security_policy.py::test_03_rechaza_tipos_incorrectos_sin_excepcion[entrada4] PASSED [ 61%]
+02-ssrf/tests/test_security_policy.py::test_03_rechaza_tipos_incorrectos_sin_excepcion[entrada5] PASSED [ 61%]
+02-ssrf/tests/test_security_policy.py::test_04_rechaza_urls_y_variantes_como_identificador[https://proveedor-a.example/catalogo] PASSED [ 62%]
+02-ssrf/tests/test_security_policy.py::test_04_rechaza_urls_y_variantes_como_identificador[http://10.20.30.40/admin/config] PASSED [ 62%]
+02-ssrf/tests/test_security_policy.py::test_04_rechaza_urls_y_variantes_como_identificador[https://admin-interno.example/admin/config] PASSED [ 63%]
+02-ssrf/tests/test_security_policy.py::test_04_rechaza_urls_y_variantes_como_identificador[PRV-A@admin-interno.example] PASSED [ 63%]
+02-ssrf/tests/test_security_policy.py::test_04_rechaza_urls_y_variantes_como_identificador[PRV-A/../admin] PASSED [ 64%]
+02-ssrf/tests/test_security_policy.py::test_04_rechaza_urls_y_variantes_como_identificador[ PRV-A] PASSED [ 65%]
+02-ssrf/tests/test_security_policy.py::test_04_rechaza_urls_y_variantes_como_identificador[prv-a] PASSED [ 65%]
+02-ssrf/tests/test_security_policy.py::test_05_identificador_rechazado_no_produce_dns_ni_http PASSED [ 66%]
+02-ssrf/tests/test_security_policy.py::test_06_valida_destinos_configurados PASSED [ 66%]
+02-ssrf/tests/test_security_policy.py::test_07_solo_https_permitido[http] PASSED [ 67%]
+02-ssrf/tests/test_security_policy.py::test_07_solo_https_permitido[ftp] PASSED [ 67%]
+02-ssrf/tests/test_security_policy.py::test_07_solo_https_permitido[gopher] PASSED [ 68%]
+02-ssrf/tests/test_security_policy.py::test_07_solo_https_permitido[file] PASSED [ 68%]
+02-ssrf/tests/test_security_policy.py::test_08_clasificacion_y_rango_de_la_resolucion PASSED [ 69%]
+02-ssrf/tests/test_security_policy.py::test_09_rechaza_resolucion_restringida_antes_de_http PASSED [ 69%]
+02-ssrf/tests/test_security_policy.py::test_09b_rango_ip_detiene_una_clasificacion_erronea PASSED [ 70%]
+02-ssrf/tests/test_security_policy.py::test_10_solicitud_asociada_a_la_resolucion_validada PASSED [ 70%]
+02-ssrf/tests/test_security_policy.py::test_10b_transporte_rechaza_asociacion_inconsistente PASSED [ 71%]
+02-ssrf/tests/test_security_policy.py::test_10c_metrica_clasifica_por_ip_fijada PASSED [ 72%]
+02-ssrf/tests/test_security_policy.py::test_11_no_hay_segunda_resolucion[PRV-A] PASSED [ 72%]
+02-ssrf/tests/test_security_policy.py::test_11_no_hay_segunda_resolucion[PRV-C] PASSED [ 73%]
+02-ssrf/tests/test_security_policy.py::test_12_redireccion_rechazada_sin_segunda_solicitud PASSED [ 73%]
+02-ssrf/tests/test_security_policy.py::test_13_fallo_dns_fail_closed PASSED [ 74%]
+02-ssrf/tests/test_security_policy.py::test_14_respuestas_inesperadas_controladas[<lambda>-respuesta_inesperada0] PASSED [ 74%]
+02-ssrf/tests/test_security_policy.py::test_14_respuestas_inesperadas_controladas[<lambda>-respuesta_inesperada1] PASSED [ 75%]
+02-ssrf/tests/test_security_policy.py::test_14_respuestas_inesperadas_controladas[<lambda>-respuesta_inesperada2] PASSED [ 75%]
+02-ssrf/tests/test_security_policy.py::test_14_respuestas_inesperadas_controladas[<lambda>-respuesta_inesperada3] PASSED [ 76%]
+02-ssrf/tests/test_security_policy.py::test_14_respuestas_inesperadas_controladas[<lambda>-servicio_no_disponible] PASSED [ 76%]
+02-ssrf/tests/test_security_policy.py::test_14b_servicio_no_disponible_503 PASSED [ 77%]
+02-ssrf/tests/test_security_policy.py::test_15_decisiones_eventos_y_contadores_coherentes[PRV-A] PASSED [ 77%]
+02-ssrf/tests/test_security_policy.py::test_15_decisiones_eventos_y_contadores_coherentes[PRV-B] PASSED [ 78%]
+02-ssrf/tests/test_security_policy.py::test_15_decisiones_eventos_y_contadores_coherentes[PRV-C] PASSED [ 79%]
+02-ssrf/tests/test_security_policy.py::test_15_decisiones_eventos_y_contadores_coherentes[PRV-M] PASSED [ 79%]
+02-ssrf/tests/test_security_policy.py::test_15_decisiones_eventos_y_contadores_coherentes[PRV-D] PASSED [ 80%]
+02-ssrf/tests/test_security_policy.py::test_15_decisiones_eventos_y_contadores_coherentes[PRV-X] PASSED [ 80%]
+02-ssrf/tests/test_security_policy.py::test_15_decisiones_eventos_y_contadores_coherentes[https://x.example/] PASSED [ 81%]
+02-ssrf/tests/test_security_policy.py::test_15_decisiones_eventos_y_contadores_coherentes[None] PASSED [ 81%]
+02-ssrf/tests/test_security_policy.py::test_16_aislamiento_del_transporte PASSED [ 82%]
+02-ssrf/tests/test_security_policy.py::test_c1_resultados_protegidos_sin_datos_administrativos PASSED [ 82%]
+02-ssrf/tests/test_security_policy.py::test_c2_politica_inmutable_e_independiente PASSED [ 83%]
+02-ssrf/tests/test_security_policy.py::test_c3_comparacion_sin_politica_frente_a_protegido PASSED [ 83%]
+02-ssrf/tests/test_security_policy.py::test_c4_politica_admite_la_especificacion_de_la_fase_v[PRV-A-False-esperado0-aceptada] PASSED [ 84%]
+02-ssrf/tests/test_security_policy.py::test_c4_politica_admite_la_especificacion_de_la_fase_v[PRV-X-False-esperado1-identificador_no_autorizado] PASSED [ 84%]
+02-ssrf/tests/test_security_policy.py::test_c4_politica_admite_la_especificacion_de_la_fase_v[PRV-A-True-esperado2-resolucion_restringida] PASSED [ 85%]
+02-ssrf/tests/test_security_policy.py::test_c4_politica_admite_la_especificacion_de_la_fase_v[PRV-C-False-esperado3-redireccion_bloqueada] PASSED [ 86%]
+02-ssrf/tests/test_security_policy.py::test_c4_politica_admite_la_especificacion_de_la_fase_v[PRV-D-False-esperado4-fallo_dns] PASSED [ 86%]
+02-ssrf/tests/test_security_policy.py::test_c4_politica_admite_la_especificacion_de_la_fase_v[PRV-B-False-esperado5-aceptada] PASSED [ 87%]
+02-ssrf/tests/test_security_policy.py::test_c5_reproducible_y_reinicio_entre_consultas PASSED [ 87%]
+02-ssrf/tests/test_security_policy.py::test_c6_fases_anteriores_sin_cambios_de_comportamiento PASSED [ 88%]
+03-deserialization/tests/test_modulo_3.py::test_des_01 PASSED            [ 88%]
+03-deserialization/tests/test_modulo_3.py::test_des_02 PASSED            [ 89%]
+03-deserialization/tests/test_modulo_3.py::test_des_03 PASSED            [ 89%]
+03-deserialization/tests/test_modulo_3.py::test_des_04 PASSED            [ 90%]
+03-deserialization/tests/test_modulo_3.py::test_des_05 PASSED            [ 90%]
+03-deserialization/tests/test_modulo_3.py::test_des_06 PASSED            [ 91%]
+tests/test_integration.py::test_orden_de_carga_sin_colisiones[jwt] PASSED [ 91%]
+tests/test_integration.py::test_orden_de_carga_sin_colisiones[ssrf] PASSED [ 92%]
+tests/test_integration.py::test_orden_de_carga_sin_colisiones[des] PASSED [ 93%]
+tests/test_integration.py::test_orden_de_carga_sin_colisiones[jwt->des] PASSED [ 93%]
+tests/test_integration.py::test_orden_de_carga_sin_colisiones[des->jwt] PASSED [ 94%]
+tests/test_integration.py::test_orden_de_carga_sin_colisiones[jwt->ssrf->des] PASSED [ 94%]
+tests/test_integration.py::test_orden_de_carga_sin_colisiones[jwt->des->ssrf] PASSED [ 95%]
+tests/test_integration.py::test_orden_de_carga_sin_colisiones[ssrf->jwt->des] PASSED [ 95%]
+tests/test_integration.py::test_orden_de_carga_sin_colisiones[ssrf->des->jwt] PASSED [ 96%]
+tests/test_integration.py::test_orden_de_carga_sin_colisiones[des->jwt->ssrf] PASSED [ 96%]
+tests/test_integration.py::test_orden_de_carga_sin_colisiones[des->ssrf->jwt] PASSED [ 97%]
+tests/test_integration.py::test_reevaluaciones_en_el_mismo_proceso PASSED [ 97%]
+tests/test_integration.py::test_app_carga_cada_modulo PASSED             [ 98%]
+tests/test_integration.py::test_cambio_repetido_entre_modulos PASSED     [ 98%]
+tests/test_integration.py::test_resultados_de_un_modulo_no_aparecen_en_otro PASSED [ 99%]
+tests/test_integration.py::test_operaciones_sin_conexiones_externas PASSED [100%]
+
+============================== warnings summary ===============================
+01-jwt/tests/test_modulo_1.py::test_jwt_06
+  C:\Users\Cristian Diaz\Desktop\PC5_Seguridad\WebSecurity\WebSecurity-Grupo12\.venv\Lib\site-packages\jwt\api_jwt.py:149: InsecureKeyLengthWarning: The HMAC key is 36 bytes long, which is below the minimum recommended length of 64 bytes for SHA512. See RFC 7518 Section 3.2.
+    return self._jws.encode(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================= 186 passed, 1 warning in 31.30s =======================
+
+
+==================================================================
+ANEXO F — pytest -v (exit 0)
+==================================================================
+============================= test session starts =============================
+platform win32 -- Python 3.14.7, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\Cristian Diaz\Desktop\PC5_Seguridad\WebSecurity\WebSecurity-Grupo12\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\Cristian Diaz\Desktop\PC5_Seguridad\WebSecurity\WebSecurity-Grupo12
+plugins: anyio-4.16.0
+collecting ... collected 186 items
+
+01-jwt/tests/test_modulo_1.py::test_jwt_01 PASSED                        [  0%]
+01-jwt/tests/test_modulo_1.py::test_jwt_02 PASSED                        [  1%]
+01-jwt/tests/test_modulo_1.py::test_jwt_03 PASSED                        [  1%]
+01-jwt/tests/test_modulo_1.py::test_jwt_04 PASSED                        [  2%]
+01-jwt/tests/test_modulo_1.py::test_jwt_05 PASSED                        [  2%]
+01-jwt/tests/test_modulo_1.py::test_jwt_06 PASSED                        [  3%]
+02-ssrf/tests/test_demo.py::test_01_carga_demo_py PASSED                 [  3%]
+02-ssrf/tests/test_demo.py::test_02_existe_render PASSED                 [  4%]
+02-ssrf/tests/test_demo.py::test_03_compatible_con_runpy_y_reevaluaciones PASSED [  4%]
+02-ssrf/tests/test_demo.py::test_04_renderizado_inicial PASSED           [  5%]
+02-ssrf/tests/test_demo.py::test_05_ejecucion_individual PASSED          [  5%]
+02-ssrf/tests/test_demo.py::test_06_ejecucion_de_los_seis PASSED         [  6%]
+02-ssrf/tests/test_demo.py::test_07_datos_visualizados_coinciden_con_funciones_reales PASSED [  6%]
+02-ssrf/tests/test_demo.py::test_08_navegacion_entre_secciones PASSED    [  7%]
+02-ssrf/tests/test_demo.py::test_09_sin_catalogos_anteriores_en_escenarios_rechazados PASSED [  8%]
+02-ssrf/tests/test_demo.py::test_10_estado_aislado_entre_sesiones PASSED [  8%]
+02-ssrf/tests/test_demo.py::test_11_exportacion_coherente_con_lo_mostrado PASSED [  9%]
+02-ssrf/tests/test_demo.py::test_12_sin_conexiones_externas PASSED       [  9%]
+02-ssrf/tests/test_demo.py::test_c0_guarda_sigue_bloqueando_destinos_externos PASSED [ 10%]
+02-ssrf/tests/test_demo.py::test_c1_etapas_reflejan_lo_ocurrido[SSRF-01-esperado0] PASSED [ 10%]
+02-ssrf/tests/test_demo.py::test_c1_etapas_reflejan_lo_ocurrido[SSRF-02-esperado1] PASSED [ 11%]
+02-ssrf/tests/test_demo.py::test_c1_etapas_reflejan_lo_ocurrido[SSRF-03-esperado2] PASSED [ 11%]
+02-ssrf/tests/test_demo.py::test_c1_etapas_reflejan_lo_ocurrido[SSRF-04-esperado3] PASSED [ 12%]
+02-ssrf/tests/test_demo.py::test_c1_etapas_reflejan_lo_ocurrido[SSRF-05-esperado4] PASSED [ 12%]
+02-ssrf/tests/test_demo.py::test_c2_problematica_sim03_sin_valores_administrativos PASSED [ 13%]
+02-ssrf/tests/test_demo.py::test_c3_modo_exposicion_lleva_al_paso_indicado PASSED [ 13%]
+02-ssrf/tests/test_demo.py::test_c4_fragmentos_de_codigo_son_reales PASSED [ 14%]
+02-ssrf/tests/test_demo.py::test_c5_catalogo_formato_soles_y_evidencia_historica PASSED [ 15%]
+02-ssrf/tests/test_demo.py::test_c6_integracion_con_app_py PASSED        [ 15%]
+02-ssrf/tests/test_experiments.py::test_01_existen_los_seis_identificadores_oficiales PASSED [ 16%]
+02-ssrf/tests/test_experiments.py::test_02_rechaza_identificadores_desconocidos[SSRF-07] PASSED [ 16%]
+02-ssrf/tests/test_experiments.py::test_02_rechaza_identificadores_desconocidos[SIM-03] PASSED [ 17%]
+02-ssrf/tests/test_experiments.py::test_02_rechaza_identificadores_desconocidos[ssrf-01] PASSED [ 17%]
+02-ssrf/tests/test_experiments.py::test_02_rechaza_identificadores_desconocidos[PRV-A] PASSED [ 18%]
+02-ssrf/tests/test_experiments.py::test_02_rechaza_identificadores_desconocidos[https://x.example/] PASSED [ 18%]
+02-ssrf/tests/test_experiments.py::test_02_rechaza_identificadores_desconocidos[None] PASSED [ 19%]
+02-ssrf/tests/test_experiments.py::test_03_ejecucion_individual PASSED   [ 19%]
+02-ssrf/tests/test_experiments.py::test_04_ejecucion_completa PASSED     [ 20%]
+02-ssrf/tests/test_experiments.py::test_05_esperado_frente_a_observado PASSED [ 20%]
+02-ssrf/tests/test_experiments.py::test_06_metricas_agregadas_exactas PASSED [ 21%]
+02-ssrf/tests/test_experiments.py::test_07_cero_no_autorizadas_en_condiciones_protegidas PASSED [ 22%]
+02-ssrf/tests/test_experiments.py::test_08_se_conservan_las_dos_consultas_legitimas PASSED [ 22%]
+02-ssrf/tests/test_experiments.py::test_09_experimentos_independientes PASSED [ 23%]
+02-ssrf/tests/test_experiments.py::test_10_reproducibilidad PASSED       [ 23%]
+02-ssrf/tests/test_experiments.py::test_11_exportacion_csv_y_json_valida PASSED [ 24%]
+02-ssrf/tests/test_experiments.py::test_12_comparacion_experimental_consistente PASSED [ 24%]
+02-ssrf/tests/test_experiments.py::test_c1_detecta_resultado_inesperado PASSED [ 25%]
+02-ssrf/tests/test_experiments.py::test_c2_metricas_proceden_de_la_ejecucion PASSED [ 25%]
+02-ssrf/tests/test_experiments.py::test_c3_las_pruebas_no_tocan_las_evidencias_oficiales PASSED [ 26%]
+02-ssrf/tests/test_infrastructure.py::test_01_resuelve_proveedor_a PASSED [ 26%]
+02-ssrf/tests/test_infrastructure.py::test_02_resuelve_proveedor_b PASSED [ 27%]
+02-ssrf/tests/test_infrastructure.py::test_03_resuelve_recurso_restringido_con_clase_explicita PASSED [ 27%]
+02-ssrf/tests/test_infrastructure.py::test_04_nombre_inexistente_lanza_error_controlado PASSED [ 28%]
+02-ssrf/tests/test_infrastructure.py::test_05_fallo_dns_simulado_cuenta_como_intento PASSED [ 29%]
+02-ssrf/tests/test_infrastructure.py::test_06_proveedor_a_responde_200 PASSED [ 29%]
+02-ssrf/tests/test_infrastructure.py::test_07_proveedor_b_responde_200 PASSED [ 30%]
+02-ssrf/tests/test_infrastructure.py::test_08_estructura_y_contenido_de_catalogos[proveedor0-esperado0-pergamino-precios0] PASSED [ 30%]
+02-ssrf/tests/test_infrastructure.py::test_08_estructura_y_contenido_de_catalogos[proveedor1-esperado1-verde-precios1] PASSED [ 31%]
+02-ssrf/tests/test_infrastructure.py::test_09_redireccion_302_no_se_sigue_automaticamente PASSED [ 31%]
+02-ssrf/tests/test_infrastructure.py::test_10_servicio_no_disponible_responde_503 PASSED [ 32%]
+02-ssrf/tests/test_infrastructure.py::test_11_recurso_desconocido_responde_404[https://proveedor-a.example/ruta-inexistente] PASSED [ 32%]
+02-ssrf/tests/test_infrastructure.py::test_11_recurso_desconocido_responde_404[https://servicio-no-registrado.example/] PASSED [ 33%]
+02-ssrf/tests/test_infrastructure.py::test_12_contadores_dns_exactos PASSED [ 33%]
+02-ssrf/tests/test_infrastructure.py::test_13_contadores_http_exactos PASSED [ 34%]
+02-ssrf/tests/test_infrastructure.py::test_14_reinicio_y_aislamiento_entre_experimentos PASSED [ 34%]
+02-ssrf/tests/test_infrastructure.py::test_15a_la_guarda_de_red_esta_activa PASSED [ 35%]
+02-ssrf/tests/test_infrastructure.py::test_15b_resolver_no_usa_dns_del_sistema PASSED [ 36%]
+02-ssrf/tests/test_infrastructure.py::test_15c_cliente_solo_usa_mock_transport PASSED [ 36%]
+02-ssrf/tests/test_infrastructure.py::test_15d_host_real_no_se_reenvia_ni_hay_fallback PASSED [ 37%]
+02-ssrf/tests/test_infrastructure.py::test_15e_esquemas_no_http_se_rechazan_sin_registrar PASSED [ 37%]
+02-ssrf/tests/test_infrastructure.py::test_15f_un_cliente_real_accidental_seria_detenido PASSED [ 38%]
+02-ssrf/tests/test_modulo_2.py::test_ssrf_01 PASSED                      [ 38%]
+02-ssrf/tests/test_modulo_2.py::test_ssrf_02 PASSED                      [ 39%]
+02-ssrf/tests/test_modulo_2.py::test_ssrf_03 PASSED                      [ 39%]
+02-ssrf/tests/test_modulo_2.py::test_ssrf_04 PASSED                      [ 40%]
+02-ssrf/tests/test_modulo_2.py::test_ssrf_05 PASSED                      [ 40%]
+02-ssrf/tests/test_modulo_2.py::test_ssrf_06 PASSED                      [ 41%]
+02-ssrf/tests/test_scenarios.py::test_01_sim01_proveedor_a_legitimo PASSED [ 41%]
+02-ssrf/tests/test_scenarios.py::test_02_sim02_proveedor_b_legitimo PASSED [ 42%]
+02-ssrf/tests/test_scenarios.py::test_03_catalogo_corresponde_al_proveedor[SIM-01-esperado0] PASSED [ 43%]
+02-ssrf/tests/test_scenarios.py::test_03_catalogo_corresponde_al_proveedor[SIM-02-esperado1] PASSED [ 43%]
+02-ssrf/tests/test_scenarios.py::test_04_sim03_representa_el_recurso_restringido PASSED [ 44%]
+02-ssrf/tests/test_scenarios.py::test_05_exito_http_no_implica_autorizacion PASSED [ 44%]
+02-ssrf/tests/test_scenarios.py::test_06_sim04_302_registrado_sin_seguir_la_redireccion PASSED [ 45%]
+02-ssrf/tests/test_scenarios.py::test_07_sim05_fallo_dns_controlado PASSED [ 45%]
+02-ssrf/tests/test_scenarios.py::test_08_sin_http_despues_de_fallo_dns PASSED [ 46%]
+02-ssrf/tests/test_scenarios.py::test_09_sim06_servicio_no_disponible PASSED [ 46%]
+02-ssrf/tests/test_scenarios.py::test_10_identificadores_desconocidos_rechazados PASSED [ 47%]
+02-ssrf/tests/test_scenarios.py::test_11_metricas_se_reinician_entre_escenarios PASSED [ 47%]
+02-ssrf/tests/test_scenarios.py::test_12_eventos_y_contadores_coherentes[SIM-01] PASSED [ 48%]
+02-ssrf/tests/test_scenarios.py::test_12_eventos_y_contadores_coherentes[SIM-02] PASSED [ 48%]
+02-ssrf/tests/test_scenarios.py::test_12_eventos_y_contadores_coherentes[SIM-03] PASSED [ 49%]
+02-ssrf/tests/test_scenarios.py::test_12_eventos_y_contadores_coherentes[SIM-04] PASSED [ 50%]
+02-ssrf/tests/test_scenarios.py::test_12_eventos_y_contadores_coherentes[SIM-05] PASSED [ 50%]
+02-ssrf/tests/test_scenarios.py::test_12_eventos_y_contadores_coherentes[SIM-06] PASSED [ 51%]
+02-ssrf/tests/test_scenarios.py::test_12_eventos_y_contadores_coherentes[SIM-07] PASSED [ 51%]
+02-ssrf/tests/test_scenarios.py::test_c1_no_acepta_urls_ni_destinos_libres[https://proveedor-a.example/catalogo] PASSED [ 52%]
+02-ssrf/tests/test_scenarios.py::test_c1_no_acepta_urls_ni_destinos_libres[http://admin-interno.example/admin/config] PASSED [ 52%]
+02-ssrf/tests/test_scenarios.py::test_c1_no_acepta_urls_ni_destinos_libres[http://10.20.30.40/] PASSED [ 53%]
+02-ssrf/tests/test_scenarios.py::test_c1_no_acepta_urls_ni_destinos_libres[PRV-A] PASSED [ 53%]
+02-ssrf/tests/test_scenarios.py::test_c1_no_acepta_urls_ni_destinos_libres[admin-interno.example] PASSED [ 54%]
+02-ssrf/tests/test_scenarios.py::test_c2_no_existe_transporte_real PASSED [ 54%]
+02-ssrf/tests/test_scenarios.py::test_c3_catalogos_originales_no_se_modifican PASSED [ 55%]
+02-ssrf/tests/test_scenarios.py::test_c4_escenarios_reproducibles PASSED [ 55%]
+02-ssrf/tests/test_scenarios.py::test_c5_resultado_depende_de_lo_ejecutado PASSED [ 56%]
+02-ssrf/tests/test_scenarios.py::test_c6_registros_inmutables PASSED     [ 56%]
+02-ssrf/tests/test_scenarios.py::test_c7_resumen_global_de_la_demostracion PASSED [ 57%]
+02-ssrf/tests/test_security_policy.py::test_01_selecciona_proveedor_autorizado PASSED [ 58%]
+02-ssrf/tests/test_security_policy.py::test_02_rechaza_identificadores_desconocidos PASSED [ 58%]
+02-ssrf/tests/test_security_policy.py::test_03_rechaza_tipos_incorrectos_sin_excepcion[None] PASSED [ 59%]
+02-ssrf/tests/test_security_policy.py::test_03_rechaza_tipos_incorrectos_sin_excepcion[1] PASSED [ 59%]
+02-ssrf/tests/test_security_policy.py::test_03_rechaza_tipos_incorrectos_sin_excepcion[3.5] PASSED [ 60%]
+02-ssrf/tests/test_security_policy.py::test_03_rechaza_tipos_incorrectos_sin_excepcion[PRV-A] PASSED [ 60%]
+02-ssrf/tests/test_security_policy.py::test_03_rechaza_tipos_incorrectos_sin_excepcion[entrada4] PASSED [ 61%]
+02-ssrf/tests/test_security_policy.py::test_03_rechaza_tipos_incorrectos_sin_excepcion[entrada5] PASSED [ 61%]
+02-ssrf/tests/test_security_policy.py::test_04_rechaza_urls_y_variantes_como_identificador[https://proveedor-a.example/catalogo] PASSED [ 62%]
+02-ssrf/tests/test_security_policy.py::test_04_rechaza_urls_y_variantes_como_identificador[http://10.20.30.40/admin/config] PASSED [ 62%]
+02-ssrf/tests/test_security_policy.py::test_04_rechaza_urls_y_variantes_como_identificador[https://admin-interno.example/admin/config] PASSED [ 63%]
+02-ssrf/tests/test_security_policy.py::test_04_rechaza_urls_y_variantes_como_identificador[PRV-A@admin-interno.example] PASSED [ 63%]
+02-ssrf/tests/test_security_policy.py::test_04_rechaza_urls_y_variantes_como_identificador[PRV-A/../admin] PASSED [ 64%]
+02-ssrf/tests/test_security_policy.py::test_04_rechaza_urls_y_variantes_como_identificador[ PRV-A] PASSED [ 65%]
+02-ssrf/tests/test_security_policy.py::test_04_rechaza_urls_y_variantes_como_identificador[prv-a] PASSED [ 65%]
+02-ssrf/tests/test_security_policy.py::test_05_identificador_rechazado_no_produce_dns_ni_http PASSED [ 66%]
+02-ssrf/tests/test_security_policy.py::test_06_valida_destinos_configurados PASSED [ 66%]
+02-ssrf/tests/test_security_policy.py::test_07_solo_https_permitido[http] PASSED [ 67%]
+02-ssrf/tests/test_security_policy.py::test_07_solo_https_permitido[ftp] PASSED [ 67%]
+02-ssrf/tests/test_security_policy.py::test_07_solo_https_permitido[gopher] PASSED [ 68%]
+02-ssrf/tests/test_security_policy.py::test_07_solo_https_permitido[file] PASSED [ 68%]
+02-ssrf/tests/test_security_policy.py::test_08_clasificacion_y_rango_de_la_resolucion PASSED [ 69%]
+02-ssrf/tests/test_security_policy.py::test_09_rechaza_resolucion_restringida_antes_de_http PASSED [ 69%]
+02-ssrf/tests/test_security_policy.py::test_09b_rango_ip_detiene_una_clasificacion_erronea PASSED [ 70%]
+02-ssrf/tests/test_security_policy.py::test_10_solicitud_asociada_a_la_resolucion_validada PASSED [ 70%]
+02-ssrf/tests/test_security_policy.py::test_10b_transporte_rechaza_asociacion_inconsistente PASSED [ 71%]
+02-ssrf/tests/test_security_policy.py::test_10c_metrica_clasifica_por_ip_fijada PASSED [ 72%]
+02-ssrf/tests/test_security_policy.py::test_11_no_hay_segunda_resolucion[PRV-A] PASSED [ 72%]
+02-ssrf/tests/test_security_policy.py::test_11_no_hay_segunda_resolucion[PRV-C] PASSED [ 73%]
+02-ssrf/tests/test_security_policy.py::test_12_redireccion_rechazada_sin_segunda_solicitud PASSED [ 73%]
+02-ssrf/tests/test_security_policy.py::test_13_fallo_dns_fail_closed PASSED [ 74%]
+02-ssrf/tests/test_security_policy.py::test_14_respuestas_inesperadas_controladas[<lambda>-respuesta_inesperada0] PASSED [ 74%]
+02-ssrf/tests/test_security_policy.py::test_14_respuestas_inesperadas_controladas[<lambda>-respuesta_inesperada1] PASSED [ 75%]
+02-ssrf/tests/test_security_policy.py::test_14_respuestas_inesperadas_controladas[<lambda>-respuesta_inesperada2] PASSED [ 75%]
+02-ssrf/tests/test_security_policy.py::test_14_respuestas_inesperadas_controladas[<lambda>-respuesta_inesperada3] PASSED [ 76%]
+02-ssrf/tests/test_security_policy.py::test_14_respuestas_inesperadas_controladas[<lambda>-servicio_no_disponible] PASSED [ 76%]
+02-ssrf/tests/test_security_policy.py::test_14b_servicio_no_disponible_503 PASSED [ 77%]
+02-ssrf/tests/test_security_policy.py::test_15_decisiones_eventos_y_contadores_coherentes[PRV-A] PASSED [ 77%]
+02-ssrf/tests/test_security_policy.py::test_15_decisiones_eventos_y_contadores_coherentes[PRV-B] PASSED [ 78%]
+02-ssrf/tests/test_security_policy.py::test_15_decisiones_eventos_y_contadores_coherentes[PRV-C] PASSED [ 79%]
+02-ssrf/tests/test_security_policy.py::test_15_decisiones_eventos_y_contadores_coherentes[PRV-M] PASSED [ 79%]
+02-ssrf/tests/test_security_policy.py::test_15_decisiones_eventos_y_contadores_coherentes[PRV-D] PASSED [ 80%]
+02-ssrf/tests/test_security_policy.py::test_15_decisiones_eventos_y_contadores_coherentes[PRV-X] PASSED [ 80%]
+02-ssrf/tests/test_security_policy.py::test_15_decisiones_eventos_y_contadores_coherentes[https://x.example/] PASSED [ 81%]
+02-ssrf/tests/test_security_policy.py::test_15_decisiones_eventos_y_contadores_coherentes[None] PASSED [ 81%]
+02-ssrf/tests/test_security_policy.py::test_16_aislamiento_del_transporte PASSED [ 82%]
+02-ssrf/tests/test_security_policy.py::test_c1_resultados_protegidos_sin_datos_administrativos PASSED [ 82%]
+02-ssrf/tests/test_security_policy.py::test_c2_politica_inmutable_e_independiente PASSED [ 83%]
+02-ssrf/tests/test_security_policy.py::test_c3_comparacion_sin_politica_frente_a_protegido PASSED [ 83%]
+02-ssrf/tests/test_security_policy.py::test_c4_politica_admite_la_especificacion_de_la_fase_v[PRV-A-False-esperado0-aceptada] PASSED [ 84%]
+02-ssrf/tests/test_security_policy.py::test_c4_politica_admite_la_especificacion_de_la_fase_v[PRV-X-False-esperado1-identificador_no_autorizado] PASSED [ 84%]
+02-ssrf/tests/test_security_policy.py::test_c4_politica_admite_la_especificacion_de_la_fase_v[PRV-A-True-esperado2-resolucion_restringida] PASSED [ 85%]
+02-ssrf/tests/test_security_policy.py::test_c4_politica_admite_la_especificacion_de_la_fase_v[PRV-C-False-esperado3-redireccion_bloqueada] PASSED [ 86%]
+02-ssrf/tests/test_security_policy.py::test_c4_politica_admite_la_especificacion_de_la_fase_v[PRV-D-False-esperado4-fallo_dns] PASSED [ 86%]
+02-ssrf/tests/test_security_policy.py::test_c4_politica_admite_la_especificacion_de_la_fase_v[PRV-B-False-esperado5-aceptada] PASSED [ 87%]
+02-ssrf/tests/test_security_policy.py::test_c5_reproducible_y_reinicio_entre_consultas PASSED [ 87%]
+02-ssrf/tests/test_security_policy.py::test_c6_fases_anteriores_sin_cambios_de_comportamiento PASSED [ 88%]
+03-deserialization/tests/test_modulo_3.py::test_des_01 PASSED            [ 88%]
+03-deserialization/tests/test_modulo_3.py::test_des_02 PASSED            [ 89%]
+03-deserialization/tests/test_modulo_3.py::test_des_03 PASSED            [ 89%]
+03-deserialization/tests/test_modulo_3.py::test_des_04 PASSED            [ 90%]
+03-deserialization/tests/test_modulo_3.py::test_des_05 PASSED            [ 90%]
+03-deserialization/tests/test_modulo_3.py::test_des_06 PASSED            [ 91%]
+tests/test_integration.py::test_orden_de_carga_sin_colisiones[jwt] PASSED [ 91%]
+tests/test_integration.py::test_orden_de_carga_sin_colisiones[ssrf] PASSED [ 92%]
+tests/test_integration.py::test_orden_de_carga_sin_colisiones[des] PASSED [ 93%]
+tests/test_integration.py::test_orden_de_carga_sin_colisiones[jwt->des] PASSED [ 93%]
+tests/test_integration.py::test_orden_de_carga_sin_colisiones[des->jwt] PASSED [ 94%]
+tests/test_integration.py::test_orden_de_carga_sin_colisiones[jwt->ssrf->des] PASSED [ 94%]
+tests/test_integration.py::test_orden_de_carga_sin_colisiones[jwt->des->ssrf] PASSED [ 95%]
+tests/test_integration.py::test_orden_de_carga_sin_colisiones[ssrf->jwt->des] PASSED [ 95%]
+tests/test_integration.py::test_orden_de_carga_sin_colisiones[ssrf->des->jwt] PASSED [ 96%]
+tests/test_integration.py::test_orden_de_carga_sin_colisiones[des->jwt->ssrf] PASSED [ 96%]
+tests/test_integration.py::test_orden_de_carga_sin_colisiones[des->ssrf->jwt] PASSED [ 97%]
+tests/test_integration.py::test_reevaluaciones_en_el_mismo_proceso PASSED [ 97%]
+tests/test_integration.py::test_app_carga_cada_modulo PASSED             [ 98%]
+tests/test_integration.py::test_cambio_repetido_entre_modulos PASSED     [ 98%]
+tests/test_integration.py::test_resultados_de_un_modulo_no_aparecen_en_otro PASSED [ 99%]
+tests/test_integration.py::test_operaciones_sin_conexiones_externas PASSED [100%]
+
+============================== warnings summary ===============================
+01-jwt/tests/test_modulo_1.py::test_jwt_06
+  C:\Users\Cristian Diaz\Desktop\PC5_Seguridad\WebSecurity\WebSecurity-Grupo12\.venv\Lib\site-packages\jwt\api_jwt.py:149: InsecureKeyLengthWarning: The HMAC key is 36 bytes long, which is below the minimum recommended length of 64 bytes for SHA512. See RFC 7518 Section 3.2.
+    return self._jws.encode(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================= 186 passed, 1 warning in 33.01s =======================
+
+
+==================================================================
+ANEXO G — orden inverso (exit 0)
+==================================================================
+........................................................................ [ 38%]
+........................................................................ [ 77%]
+..........................................                               [100%]
+============================== warnings summary ===============================
+01-jwt/tests/test_modulo_1.py::test_jwt_06
+  C:\Users\Cristian Diaz\Desktop\PC5_Seguridad\WebSecurity\WebSecurity-Grupo12\.venv\Lib\site-packages\jwt\api_jwt.py:149: InsecureKeyLengthWarning: The HMAC key is 36 bytes long, which is below the minimum recommended length of 64 bytes for SHA512. See RFC 7518 Section 3.2.
+    return self._jws.encode(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+186 passed, 1 warning in 25.53s
+
+
+==================================================================
+ANEXO H — integración primero, importlib (exit 0)
+==================================================================
+........................................................................ [ 38%]
+........................................................................ [ 77%]
+..........................................                               [100%]
+============================== warnings summary ===============================
+01-jwt/tests/test_modulo_1.py::test_jwt_06
+  C:\Users\Cristian Diaz\Desktop\PC5_Seguridad\WebSecurity\WebSecurity-Grupo12\.venv\Lib\site-packages\jwt\api_jwt.py:149: InsecureKeyLengthWarning: The HMAC key is 36 bytes long, which is below the minimum recommended length of 64 bytes for SHA512. See RFC 7518 Section 3.2.
+    return self._jws.encode(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+186 passed, 1 warning in 28.52s

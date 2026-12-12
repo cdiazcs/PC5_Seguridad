@@ -1,0 +1,7 @@
+id,descripcion,esperado,observado,autenticado,autorizado,motivo,codigo,control,firma,permiso,cumple
+JWT-01,Token válido y rol permitido,Aceptar,Aceptar,True,True,Identidad 'enoc-rosales' (empleado) autorizada para consultar_inventario,ok,"Firma HS256, claims y matriz de permisos superados",Válida,consultar_inventario,True
+JWT-02,Firma inválida: payload alterado (rol a admin) sin volver a firmar,Rechazar,Rechazar,False,,Firma inválida,firma_invalida,Verificación criptográfica HMAC-SHA256 (RFC 7515),Inválida,administrar_usuarios,True
+JWT-03,Token expirado,Rechazar,Rechazar,False,,Token expirado,expirado,Validación de exp (RFC 7519 §4.1.4),Válida,consultar_inventario,True
+JWT-04,Emisor incorrecto,Rechazar,Rechazar,False,,Emisor incorrecto,emisor,Validación de iss (RFC 8725 §3.8),Válida,consultar_inventario,True
+JWT-05,Token válido con permisos insuficientes,Denegar acceso,Denegar acceso,True,False,Rol insuficiente: 'empleado' no tiene el permiso 'administrar_usuarios',permiso_insuficiente,Matriz de roles y permisos (autorización),Válida,administrar_usuarios,True
+JWT-06,Algoritmo no autorizado (HS512),Rechazar,Rechazar,False,,Algoritmo no autorizado,algoritmo,Lista blanca de algoritmos del servidor (RFC 8725 §3.1),No verificada (rechazo previo),consultar_inventario,True

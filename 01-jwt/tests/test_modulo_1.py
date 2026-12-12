@@ -1,11 +1,8 @@
 import pytest
-import sys
-import os
 from datetime import timedelta
 
-# Asegurar que encuentra la carpeta src
-sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '../src')))
-import secure
+# conftest.py registra 01-jwt/src como paquete "jwt_lab".
+from jwt_lab import secure
 
 def test_jwt_01():
     """Token válido y rol permitido"""

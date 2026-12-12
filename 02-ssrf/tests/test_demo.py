@@ -187,6 +187,7 @@ def test_12_sin_conexiones_externas(monkeypatch, bloquear_red_real):
     at = nueva_app()  # la guarda de conftest rechaza DNS y todo destino que no sea loopback
     for seccion in ("Problemática SSRF", "Contramedidas", "Experimentos oficiales", "Resultados científicos"):
         ir(at, seccion)
+    ir(at, "Experimentos oficiales")  # los botones de ejecución solo existen en esta sección
     at.button(key="ssrf_btn_uno").click().run()
     at.button(key="ssrf_btn_todos").click().run()
     assert not at.exception

@@ -1,12 +1,17 @@
-import streamlit as st
+import importlib.util
 import sys
 from pathlib import Path
 
-MODULE_DIR = Path(__file__).resolve().parent
-if str(MODULE_DIR) not in sys.path:
-    sys.path.insert(0, str(MODULE_DIR))
+import streamlit as st
 
-from secure import DeserializationError, MAX_INPUT_BYTES, parse_product_json
+# Registra src/ como paquete "deserialization_lab" sin tocar sys.path (evita choques con otros secure.py).
+if "deserialization_lab" not in sys.modules:
+    _spec = importlib.util.spec_from_loader("deserialization_lab", loader=None, is_package=True)
+    _paquete = importlib.util.module_from_spec(_spec)
+    _paquete.__path__ = [str(Path(__file__).resolve().parent)]
+    sys.modules["deserialization_lab"] = _paquete
+
+from deserialization_lab.secure import DeserializationError, MAX_INPUT_BYTES, parse_product_json  # noqa: E402
 
 def render():
     st.subheader('Deserialización')
