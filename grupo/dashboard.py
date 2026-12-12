@@ -315,10 +315,11 @@ def pagina_exposicion():
     st.caption("Cada botón abre la página real del módulo con el caso preseleccionado; no hay diapositivas "
                "dentro de la aplicación. El guion completo está en exposicion/GUION.md.")
     for i, (bloque, minutos, pagina, valores, idea) in enumerate(p.EXPOSICION):
-        izquierda, derecha = st.columns([1, 3])
-        izquierda.button(f"{minutos} · {bloque}", key=f"grupal_exp_{i}", on_click=_ir, args=(pagina,),
+        # El botón lleva solo el tiempo para que el texto no se corte.
+        izquierda, derecha = st.columns([1, 4])
+        izquierda.button(f"▶ {minutos}", key=f"grupal_exp_{i}", on_click=_ir, args=(pagina,),
                          kwargs=valores, width="stretch")
-        derecha.markdown(f"{idea}  \n<small>Abre: {pagina}</small>", unsafe_allow_html=True)
+        derecha.markdown(f"**{bloque}** — {idea}  \n<small>Abre: {pagina}</small>", unsafe_allow_html=True)
 
 
 PAGINAS = {
