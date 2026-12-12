@@ -1,10 +1,10 @@
 id,modulo,escenario,resultado_esperado,resultado_observado,estado,evidencia,observaciones
-JWT-01,JWT Attacks,Token válido y rol permitido,Aceptar,,Pendiente,,
-JWT-02,JWT Attacks,Firma inválida,Rechazar,,Pendiente,,
-JWT-03,JWT Attacks,Token expirado,Rechazar,,Pendiente,,
-JWT-04,JWT Attacks,Emisor o audiencia incorrectos,Rechazar,,Pendiente,,
-JWT-05,JWT Attacks,Rol insuficiente con token válido,Denegar acceso,,Pendiente,,
-JWT-06,JWT Attacks,Algoritmo no autorizado,Rechazar,,Pendiente,,
+JWT-01,JWT Attacks,Token válido y rol permitido,Aceptar,Token aceptado. Payload validado correctamente.,PASS,01-jwt/evidencias/jwt_test_01.png,Validación de firma y sub exitosa
+JWT-02,JWT Attacks,Firma inválida,Rechazar,ValueError: Firma inválida,PASS,01-jwt/evidencias/jwt_test_02.png,Token alterado en el último carácter
+JWT-03,JWT Attacks,Token expirado,Rechazar,ValueError: Token expirado,PASS,01-jwt/evidencias/jwt_test_03.png,Generado con exp_minutes=-5
+JWT-04,JWT Attacks,Emisor o audiencia incorrectos,Rechazar,ValueError: Emisor/Audiencia incorrecta,PASS,01-jwt/evidencias/jwt_test_pytest.png,Verificado en suite de Pytest
+JWT-05,JWT Attacks,Rol insuficiente con token válido,Denegar acceso,PermissionError: Rol insuficiente,PASS,01-jwt/evidencias/jwt_test_05.png,Empleado intentó acceder a ruta admin
+JWT-06,JWT Attacks,Algoritmo no autorizado,Rechazar,ValueError: Algoritmo no autorizado,PASS,01-jwt/evidencias/jwt_test_pytest.png,Intento de uso de HS512 rechazado
 SSRF-01,SSRF,Identificador autorizado,Aceptar,,Pendiente,,
 SSRF-02,SSRF,Identificador desconocido,Bloquear antes de conexión,,Pendiente,,
 SSRF-03,SSRF,Destino ficticio restringido,Bloquear,,Pendiente,,

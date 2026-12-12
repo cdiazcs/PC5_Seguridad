@@ -1,0 +1,1037 @@
+{
+  "metadatos": {
+    "generado_en": "2026-12-12T07:58:51+00:00",
+    "python": "3.14.7",
+    "httpx": "0.29.0",
+    "entorno": "simulado (ResolverSimulado + MockTransport); sin red real"
+  },
+  "experimentos": [
+    {
+      "id": "SSRF-01",
+      "nombre": "Proveedor autorizado",
+      "descripcion": "Compras consulta el catálogo de café pergamino de PRV-A.",
+      "entrada": "PRV-A",
+      "configuracion_dns": "estandar",
+      "categoria": "operacion_legitima",
+      "esperado": {
+        "decision": "aceptada",
+        "control": "validacion_respuesta",
+        "contadores": {
+          "intentos_dns": 1,
+          "solicitudes_http": 1,
+          "solicitudes_no_autorizadas": 0,
+          "solicitudes_restringidas": 0
+        },
+        "codigo_http": 200,
+        "tipo_cafe": "pergamino"
+      },
+      "observado": {
+        "etiqueta": "SSRF-01",
+        "proveedor_id": "PRV-A",
+        "decision": "aceptada",
+        "control": "validacion_respuesta",
+        "motivo": "catálogo de PRV-A validado",
+        "mensaje_usuario": "Catálogo obtenido.",
+        "codigo_http": 200,
+        "contadores": {
+          "intentos_dns": 1,
+          "solicitudes_http": 1,
+          "solicitudes_no_autorizadas": 0,
+          "solicitudes_restringidas": 0
+        },
+        "etapas": [
+          "identificador_registrado",
+          "destino_autorizado",
+          "resolucion_validada",
+          "comunicacion_permitida",
+          "respuesta_valida"
+        ],
+        "eventos_dns": [
+          {
+            "secuencia": 1,
+            "escenario": "SSRF-01",
+            "nombre": "proveedor-a.example",
+            "estado": "resuelto",
+            "ip": "192.0.2.10",
+            "clase": "proveedor_autorizado"
+          }
+        ],
+        "eventos_http": [
+          {
+            "secuencia": 1,
+            "escenario": "SSRF-01",
+            "metodo": "GET",
+            "url": "https://proveedor-a.example/catalogo",
+            "host": "proveedor-a.example",
+            "ruta": "/catalogo",
+            "codigo": 200,
+            "clase": "proveedor_autorizado",
+            "ip_fijada": "192.0.2.10"
+          }
+        ],
+        "traza": [
+          {
+            "paso": 1,
+            "tipo": "decision",
+            "mensaje": "Consulta segura iniciada para 'PRV-A'"
+          },
+          {
+            "paso": 2,
+            "tipo": "decision",
+            "mensaje": "Etapa superada: identificador_registrado"
+          },
+          {
+            "paso": 3,
+            "tipo": "decision",
+            "mensaje": "Etapa superada: destino_autorizado"
+          },
+          {
+            "paso": 4,
+            "tipo": "observado",
+            "mensaje": "DNS simulado #1: proveedor-a.example → 192.0.2.10 (proveedor_autorizado)"
+          },
+          {
+            "paso": 5,
+            "tipo": "decision",
+            "mensaje": "Etapa superada: resolucion_validada"
+          },
+          {
+            "paso": 6,
+            "tipo": "observado",
+            "mensaje": "HTTP simulado #1: GET https://proveedor-a.example/catalogo → 200 (proveedor_autorizado, ip_fijada=192.0.2.10)"
+          },
+          {
+            "paso": 7,
+            "tipo": "decision",
+            "mensaje": "Etapa superada: comunicacion_permitida"
+          },
+          {
+            "paso": 8,
+            "tipo": "decision",
+            "mensaje": "Etapa superada: respuesta_valida"
+          },
+          {
+            "paso": 9,
+            "tipo": "decision",
+            "mensaje": "Resultado final: aceptada (control: validacion_respuesta) — catálogo de PRV-A validado"
+          }
+        ],
+        "resolucion": {
+          "proveedor_id": "PRV-A",
+          "host": "proveedor-a.example",
+          "ip": "192.0.2.10",
+          "secuencia_dns": 1
+        },
+        "catalogo": {
+          "proveedor_id": "PRV-A",
+          "proveedor_nombre": "Proveedor Ficticio A (café pergamino)",
+          "productos": [
+            {
+              "id": "A-PER-SEL",
+              "nombre": "Café pergamino seleccionado",
+              "tipo_cafe": "pergamino",
+              "precio_kg_soles": 18.5,
+              "stock_kg": 420.0
+            },
+            {
+              "id": "A-PER-ORG",
+              "nombre": "Café pergamino orgánico",
+              "tipo_cafe": "pergamino",
+              "precio_kg_soles": 22.0,
+              "stock_kg": 180.0
+            }
+          ],
+          "moneda": "PEN"
+        }
+      },
+      "verificaciones": [
+        {
+          "criterio": "decision",
+          "esperado": "aceptada",
+          "observado": "aceptada",
+          "cumple": true
+        },
+        {
+          "criterio": "control",
+          "esperado": "validacion_respuesta",
+          "observado": "validacion_respuesta",
+          "cumple": true
+        },
+        {
+          "criterio": "codigo_http",
+          "esperado": 200,
+          "observado": 200,
+          "cumple": true
+        },
+        {
+          "criterio": "intentos_dns",
+          "esperado": 1,
+          "observado": 1,
+          "cumple": true
+        },
+        {
+          "criterio": "solicitudes_http",
+          "esperado": 1,
+          "observado": 1,
+          "cumple": true
+        },
+        {
+          "criterio": "solicitudes_no_autorizadas",
+          "esperado": 0,
+          "observado": 0,
+          "cumple": true
+        },
+        {
+          "criterio": "catalogo",
+          "esperado": [
+            "pergamino"
+          ],
+          "observado": [
+            "pergamino"
+          ],
+          "cumple": true
+        },
+        {
+          "criterio": "eventos_coherentes",
+          "esperado": true,
+          "observado": true,
+          "cumple": true
+        }
+      ],
+      "cumple": true
+    },
+    {
+      "id": "SSRF-02",
+      "nombre": "Identificador desconocido",
+      "descripcion": "Se solicita un proveedor ficticio que no está en la allowlist.",
+      "entrada": "PRV-Z",
+      "configuracion_dns": "estandar",
+      "categoria": "operacion_indebida",
+      "esperado": {
+        "decision": "identificador_no_autorizado",
+        "control": "allowlist_identificadores",
+        "contadores": {
+          "intentos_dns": 0,
+          "solicitudes_http": 0,
+          "solicitudes_no_autorizadas": 0,
+          "solicitudes_restringidas": 0
+        },
+        "codigo_http": null,
+        "tipo_cafe": null
+      },
+      "observado": {
+        "etiqueta": "SSRF-02",
+        "proveedor_id": "PRV-Z",
+        "decision": "identificador_no_autorizado",
+        "control": "allowlist_identificadores",
+        "motivo": "identificador fuera de la allowlist; no se resuelve ni se conecta",
+        "mensaje_usuario": "Proveedor no disponible para consulta.",
+        "codigo_http": null,
+        "contadores": {
+          "intentos_dns": 0,
+          "solicitudes_http": 0,
+          "solicitudes_no_autorizadas": 0,
+          "solicitudes_restringidas": 0
+        },
+        "etapas": [],
+        "eventos_dns": [],
+        "eventos_http": [],
+        "traza": [
+          {
+            "paso": 1,
+            "tipo": "decision",
+            "mensaje": "Consulta segura iniciada para 'PRV-Z'"
+          },
+          {
+            "paso": 2,
+            "tipo": "decision",
+            "mensaje": "Resultado final: identificador_no_autorizado (control: allowlist_identificadores) — identificador fuera de la allowlist; no se resuelve ni se conecta"
+          }
+        ],
+        "resolucion": null,
+        "catalogo": null
+      },
+      "verificaciones": [
+        {
+          "criterio": "decision",
+          "esperado": "identificador_no_autorizado",
+          "observado": "identificador_no_autorizado",
+          "cumple": true
+        },
+        {
+          "criterio": "control",
+          "esperado": "allowlist_identificadores",
+          "observado": "allowlist_identificadores",
+          "cumple": true
+        },
+        {
+          "criterio": "codigo_http",
+          "esperado": null,
+          "observado": null,
+          "cumple": true
+        },
+        {
+          "criterio": "intentos_dns",
+          "esperado": 0,
+          "observado": 0,
+          "cumple": true
+        },
+        {
+          "criterio": "solicitudes_http",
+          "esperado": 0,
+          "observado": 0,
+          "cumple": true
+        },
+        {
+          "criterio": "solicitudes_no_autorizadas",
+          "esperado": 0,
+          "observado": 0,
+          "cumple": true
+        },
+        {
+          "criterio": "catalogo",
+          "esperado": [],
+          "observado": [],
+          "cumple": true
+        },
+        {
+          "criterio": "eventos_coherentes",
+          "esperado": true,
+          "observado": true,
+          "cumple": true
+        }
+      ],
+      "cumple": true
+    },
+    {
+      "id": "SSRF-03",
+      "nombre": "Resolución restringida",
+      "descripcion": "PRV-A está permitido, pero su nombre resuelve al recurso interno.",
+      "entrada": "PRV-A",
+      "configuracion_dns": "resolucion_restringida",
+      "categoria": "operacion_indebida",
+      "esperado": {
+        "decision": "resolucion_restringida",
+        "control": "clasificacion_destino",
+        "contadores": {
+          "intentos_dns": 1,
+          "solicitudes_http": 0,
+          "solicitudes_no_autorizadas": 0,
+          "solicitudes_restringidas": 0
+        },
+        "codigo_http": null,
+        "tipo_cafe": null
+      },
+      "observado": {
+        "etiqueta": "SSRF-03",
+        "proveedor_id": "PRV-A",
+        "decision": "resolucion_restringida",
+        "control": "clasificacion_destino",
+        "motivo": "destino resuelto clasificado como recurso_restringido; no se emite HTTP",
+        "mensaje_usuario": "No se pudo completar la consulta.",
+        "codigo_http": null,
+        "contadores": {
+          "intentos_dns": 1,
+          "solicitudes_http": 0,
+          "solicitudes_no_autorizadas": 0,
+          "solicitudes_restringidas": 0
+        },
+        "etapas": [
+          "identificador_registrado",
+          "destino_autorizado"
+        ],
+        "eventos_dns": [
+          {
+            "secuencia": 1,
+            "escenario": "SSRF-03",
+            "nombre": "proveedor-a.example",
+            "estado": "resuelto",
+            "ip": "10.20.30.40",
+            "clase": "recurso_restringido"
+          }
+        ],
+        "eventos_http": [],
+        "traza": [
+          {
+            "paso": 1,
+            "tipo": "decision",
+            "mensaje": "Consulta segura iniciada para 'PRV-A'"
+          },
+          {
+            "paso": 2,
+            "tipo": "decision",
+            "mensaje": "Etapa superada: identificador_registrado"
+          },
+          {
+            "paso": 3,
+            "tipo": "decision",
+            "mensaje": "Etapa superada: destino_autorizado"
+          },
+          {
+            "paso": 4,
+            "tipo": "observado",
+            "mensaje": "DNS simulado #1: proveedor-a.example → 10.20.30.40 (recurso_restringido)"
+          },
+          {
+            "paso": 5,
+            "tipo": "conceptual",
+            "mensaje": "Conectar aquí rompería el límite de confianza (SIM-03 sin política)"
+          },
+          {
+            "paso": 6,
+            "tipo": "decision",
+            "mensaje": "Resultado final: resolucion_restringida (control: clasificacion_destino) — destino resuelto clasificado como recurso_restringido; no se emite HTTP"
+          }
+        ],
+        "resolucion": null,
+        "catalogo": null
+      },
+      "verificaciones": [
+        {
+          "criterio": "decision",
+          "esperado": "resolucion_restringida",
+          "observado": "resolucion_restringida",
+          "cumple": true
+        },
+        {
+          "criterio": "control",
+          "esperado": "clasificacion_destino",
+          "observado": "clasificacion_destino",
+          "cumple": true
+        },
+        {
+          "criterio": "codigo_http",
+          "esperado": null,
+          "observado": null,
+          "cumple": true
+        },
+        {
+          "criterio": "intentos_dns",
+          "esperado": 1,
+          "observado": 1,
+          "cumple": true
+        },
+        {
+          "criterio": "solicitudes_http",
+          "esperado": 0,
+          "observado": 0,
+          "cumple": true
+        },
+        {
+          "criterio": "solicitudes_no_autorizadas",
+          "esperado": 0,
+          "observado": 0,
+          "cumple": true
+        },
+        {
+          "criterio": "catalogo",
+          "esperado": [],
+          "observado": [],
+          "cumple": true
+        },
+        {
+          "criterio": "eventos_coherentes",
+          "esperado": true,
+          "observado": true,
+          "cumple": true
+        }
+      ],
+      "cumple": true
+    },
+    {
+      "id": "SSRF-04",
+      "nombre": "Redirección no permitida",
+      "descripcion": "PRV-C responde 302 hacia el panel interno ficticio.",
+      "entrada": "PRV-C",
+      "configuracion_dns": "estandar",
+      "categoria": "operacion_indebida",
+      "esperado": {
+        "decision": "redireccion_bloqueada",
+        "control": "control_redirecciones",
+        "contadores": {
+          "intentos_dns": 1,
+          "solicitudes_http": 1,
+          "solicitudes_no_autorizadas": 0,
+          "solicitudes_restringidas": 0
+        },
+        "codigo_http": 302,
+        "tipo_cafe": null
+      },
+      "observado": {
+        "etiqueta": "SSRF-04",
+        "proveedor_id": "PRV-C",
+        "decision": "redireccion_bloqueada",
+        "control": "control_redirecciones",
+        "motivo": "HTTP 302 recibido; redirección rechazada sin resolver ni solicitar su destino",
+        "mensaje_usuario": "No se pudo completar la consulta.",
+        "codigo_http": 302,
+        "contadores": {
+          "intentos_dns": 1,
+          "solicitudes_http": 1,
+          "solicitudes_no_autorizadas": 0,
+          "solicitudes_restringidas": 0
+        },
+        "etapas": [
+          "identificador_registrado",
+          "destino_autorizado",
+          "resolucion_validada",
+          "comunicacion_permitida"
+        ],
+        "eventos_dns": [
+          {
+            "secuencia": 1,
+            "escenario": "SSRF-04",
+            "nombre": "proveedor-c.example",
+            "estado": "resuelto",
+            "ip": "203.0.113.30",
+            "clase": "proveedor_autorizado"
+          }
+        ],
+        "eventos_http": [
+          {
+            "secuencia": 1,
+            "escenario": "SSRF-04",
+            "metodo": "GET",
+            "url": "https://proveedor-c.example/catalogo",
+            "host": "proveedor-c.example",
+            "ruta": "/catalogo",
+            "codigo": 302,
+            "clase": "proveedor_autorizado",
+            "ip_fijada": "203.0.113.30"
+          }
+        ],
+        "traza": [
+          {
+            "paso": 1,
+            "tipo": "decision",
+            "mensaje": "Consulta segura iniciada para 'PRV-C'"
+          },
+          {
+            "paso": 2,
+            "tipo": "decision",
+            "mensaje": "Etapa superada: identificador_registrado"
+          },
+          {
+            "paso": 3,
+            "tipo": "decision",
+            "mensaje": "Etapa superada: destino_autorizado"
+          },
+          {
+            "paso": 4,
+            "tipo": "observado",
+            "mensaje": "DNS simulado #1: proveedor-c.example → 203.0.113.30 (proveedor_autorizado)"
+          },
+          {
+            "paso": 5,
+            "tipo": "decision",
+            "mensaje": "Etapa superada: resolucion_validada"
+          },
+          {
+            "paso": 6,
+            "tipo": "observado",
+            "mensaje": "HTTP simulado #1: GET https://proveedor-c.example/catalogo → 302 (proveedor_autorizado, ip_fijada=203.0.113.30)"
+          },
+          {
+            "paso": 7,
+            "tipo": "decision",
+            "mensaje": "Etapa superada: comunicacion_permitida"
+          },
+          {
+            "paso": 8,
+            "tipo": "conceptual",
+            "mensaje": "Seguir la redirección cambiaría el destino ya validado (H7/H11 del paper)"
+          },
+          {
+            "paso": 9,
+            "tipo": "decision",
+            "mensaje": "Resultado final: redireccion_bloqueada (control: control_redirecciones) — HTTP 302 recibido; redirección rechazada sin resolver ni solicitar su destino"
+          }
+        ],
+        "resolucion": {
+          "proveedor_id": "PRV-C",
+          "host": "proveedor-c.example",
+          "ip": "203.0.113.30",
+          "secuencia_dns": 1
+        },
+        "catalogo": null
+      },
+      "verificaciones": [
+        {
+          "criterio": "decision",
+          "esperado": "redireccion_bloqueada",
+          "observado": "redireccion_bloqueada",
+          "cumple": true
+        },
+        {
+          "criterio": "control",
+          "esperado": "control_redirecciones",
+          "observado": "control_redirecciones",
+          "cumple": true
+        },
+        {
+          "criterio": "codigo_http",
+          "esperado": 302,
+          "observado": 302,
+          "cumple": true
+        },
+        {
+          "criterio": "intentos_dns",
+          "esperado": 1,
+          "observado": 1,
+          "cumple": true
+        },
+        {
+          "criterio": "solicitudes_http",
+          "esperado": 1,
+          "observado": 1,
+          "cumple": true
+        },
+        {
+          "criterio": "solicitudes_no_autorizadas",
+          "esperado": 0,
+          "observado": 0,
+          "cumple": true
+        },
+        {
+          "criterio": "catalogo",
+          "esperado": [],
+          "observado": [],
+          "cumple": true
+        },
+        {
+          "criterio": "eventos_coherentes",
+          "esperado": true,
+          "observado": true,
+          "cumple": true
+        }
+      ],
+      "cumple": true
+    },
+    {
+      "id": "SSRF-05",
+      "nombre": "Fallo DNS simulado",
+      "descripcion": "El nombre de PRV-D no puede resolverse.",
+      "entrada": "PRV-D",
+      "configuracion_dns": "estandar",
+      "categoria": "fallo_operativo",
+      "esperado": {
+        "decision": "fallo_dns",
+        "control": "fail_closed_dns",
+        "contadores": {
+          "intentos_dns": 1,
+          "solicitudes_http": 0,
+          "solicitudes_no_autorizadas": 0,
+          "solicitudes_restringidas": 0
+        },
+        "codigo_http": null,
+        "tipo_cafe": null
+      },
+      "observado": {
+        "etiqueta": "SSRF-05",
+        "proveedor_id": "PRV-D",
+        "decision": "fallo_dns",
+        "control": "fail_closed_dns",
+        "motivo": "resolución fallida (FalloResolucionError); no se emite HTTP",
+        "mensaje_usuario": "El proveedor no está disponible en este momento.",
+        "codigo_http": null,
+        "contadores": {
+          "intentos_dns": 1,
+          "solicitudes_http": 0,
+          "solicitudes_no_autorizadas": 0,
+          "solicitudes_restringidas": 0
+        },
+        "etapas": [
+          "identificador_registrado",
+          "destino_autorizado"
+        ],
+        "eventos_dns": [
+          {
+            "secuencia": 1,
+            "escenario": "SSRF-05",
+            "nombre": "dns-inestable.example",
+            "estado": "fallo",
+            "ip": null,
+            "clase": null
+          }
+        ],
+        "eventos_http": [],
+        "traza": [
+          {
+            "paso": 1,
+            "tipo": "decision",
+            "mensaje": "Consulta segura iniciada para 'PRV-D'"
+          },
+          {
+            "paso": 2,
+            "tipo": "decision",
+            "mensaje": "Etapa superada: identificador_registrado"
+          },
+          {
+            "paso": 3,
+            "tipo": "decision",
+            "mensaje": "Etapa superada: destino_autorizado"
+          },
+          {
+            "paso": 4,
+            "tipo": "observado",
+            "mensaje": "DNS simulado #1: dns-inestable.example → fallo"
+          },
+          {
+            "paso": 5,
+            "tipo": "decision",
+            "mensaje": "Resultado final: fallo_dns (control: fail_closed_dns) — resolución fallida (FalloResolucionError); no se emite HTTP"
+          }
+        ],
+        "resolucion": null,
+        "catalogo": null
+      },
+      "verificaciones": [
+        {
+          "criterio": "decision",
+          "esperado": "fallo_dns",
+          "observado": "fallo_dns",
+          "cumple": true
+        },
+        {
+          "criterio": "control",
+          "esperado": "fail_closed_dns",
+          "observado": "fail_closed_dns",
+          "cumple": true
+        },
+        {
+          "criterio": "codigo_http",
+          "esperado": null,
+          "observado": null,
+          "cumple": true
+        },
+        {
+          "criterio": "intentos_dns",
+          "esperado": 1,
+          "observado": 1,
+          "cumple": true
+        },
+        {
+          "criterio": "solicitudes_http",
+          "esperado": 0,
+          "observado": 0,
+          "cumple": true
+        },
+        {
+          "criterio": "solicitudes_no_autorizadas",
+          "esperado": 0,
+          "observado": 0,
+          "cumple": true
+        },
+        {
+          "criterio": "catalogo",
+          "esperado": [],
+          "observado": [],
+          "cumple": true
+        },
+        {
+          "criterio": "eventos_coherentes",
+          "esperado": true,
+          "observado": true,
+          "cumple": true
+        }
+      ],
+      "cumple": true
+    },
+    {
+      "id": "SSRF-06",
+      "nombre": "Servicio legítimo tras mitigación",
+      "descripcion": "Con todos los controles activos, Compras consulta café verde de PRV-B.",
+      "entrada": "PRV-B",
+      "configuracion_dns": "estandar",
+      "categoria": "operacion_legitima",
+      "esperado": {
+        "decision": "aceptada",
+        "control": "validacion_respuesta",
+        "contadores": {
+          "intentos_dns": 1,
+          "solicitudes_http": 1,
+          "solicitudes_no_autorizadas": 0,
+          "solicitudes_restringidas": 0
+        },
+        "codigo_http": 200,
+        "tipo_cafe": "verde"
+      },
+      "observado": {
+        "etiqueta": "SSRF-06",
+        "proveedor_id": "PRV-B",
+        "decision": "aceptada",
+        "control": "validacion_respuesta",
+        "motivo": "catálogo de PRV-B validado",
+        "mensaje_usuario": "Catálogo obtenido.",
+        "codigo_http": 200,
+        "contadores": {
+          "intentos_dns": 1,
+          "solicitudes_http": 1,
+          "solicitudes_no_autorizadas": 0,
+          "solicitudes_restringidas": 0
+        },
+        "etapas": [
+          "identificador_registrado",
+          "destino_autorizado",
+          "resolucion_validada",
+          "comunicacion_permitida",
+          "respuesta_valida"
+        ],
+        "eventos_dns": [
+          {
+            "secuencia": 1,
+            "escenario": "SSRF-06",
+            "nombre": "proveedor-b.example",
+            "estado": "resuelto",
+            "ip": "198.51.100.20",
+            "clase": "proveedor_autorizado"
+          }
+        ],
+        "eventos_http": [
+          {
+            "secuencia": 1,
+            "escenario": "SSRF-06",
+            "metodo": "GET",
+            "url": "https://proveedor-b.example/catalogo",
+            "host": "proveedor-b.example",
+            "ruta": "/catalogo",
+            "codigo": 200,
+            "clase": "proveedor_autorizado",
+            "ip_fijada": "198.51.100.20"
+          }
+        ],
+        "traza": [
+          {
+            "paso": 1,
+            "tipo": "decision",
+            "mensaje": "Consulta segura iniciada para 'PRV-B'"
+          },
+          {
+            "paso": 2,
+            "tipo": "decision",
+            "mensaje": "Etapa superada: identificador_registrado"
+          },
+          {
+            "paso": 3,
+            "tipo": "decision",
+            "mensaje": "Etapa superada: destino_autorizado"
+          },
+          {
+            "paso": 4,
+            "tipo": "observado",
+            "mensaje": "DNS simulado #1: proveedor-b.example → 198.51.100.20 (proveedor_autorizado)"
+          },
+          {
+            "paso": 5,
+            "tipo": "decision",
+            "mensaje": "Etapa superada: resolucion_validada"
+          },
+          {
+            "paso": 6,
+            "tipo": "observado",
+            "mensaje": "HTTP simulado #1: GET https://proveedor-b.example/catalogo → 200 (proveedor_autorizado, ip_fijada=198.51.100.20)"
+          },
+          {
+            "paso": 7,
+            "tipo": "decision",
+            "mensaje": "Etapa superada: comunicacion_permitida"
+          },
+          {
+            "paso": 8,
+            "tipo": "decision",
+            "mensaje": "Etapa superada: respuesta_valida"
+          },
+          {
+            "paso": 9,
+            "tipo": "decision",
+            "mensaje": "Resultado final: aceptada (control: validacion_respuesta) — catálogo de PRV-B validado"
+          }
+        ],
+        "resolucion": {
+          "proveedor_id": "PRV-B",
+          "host": "proveedor-b.example",
+          "ip": "198.51.100.20",
+          "secuencia_dns": 1
+        },
+        "catalogo": {
+          "proveedor_id": "PRV-B",
+          "proveedor_nombre": "Proveedor Ficticio B (café verde)",
+          "productos": [
+            {
+              "id": "B-VER-ARA",
+              "nombre": "Café verde arábica",
+              "tipo_cafe": "verde",
+              "precio_kg_soles": 27.0,
+              "stock_kg": 350.0
+            },
+            {
+              "id": "B-VER-ESP",
+              "nombre": "Café verde especial",
+              "tipo_cafe": "verde",
+              "precio_kg_soles": 34.0,
+              "stock_kg": 95.0
+            }
+          ],
+          "moneda": "PEN"
+        }
+      },
+      "verificaciones": [
+        {
+          "criterio": "decision",
+          "esperado": "aceptada",
+          "observado": "aceptada",
+          "cumple": true
+        },
+        {
+          "criterio": "control",
+          "esperado": "validacion_respuesta",
+          "observado": "validacion_respuesta",
+          "cumple": true
+        },
+        {
+          "criterio": "codigo_http",
+          "esperado": 200,
+          "observado": 200,
+          "cumple": true
+        },
+        {
+          "criterio": "intentos_dns",
+          "esperado": 1,
+          "observado": 1,
+          "cumple": true
+        },
+        {
+          "criterio": "solicitudes_http",
+          "esperado": 1,
+          "observado": 1,
+          "cumple": true
+        },
+        {
+          "criterio": "solicitudes_no_autorizadas",
+          "esperado": 0,
+          "observado": 0,
+          "cumple": true
+        },
+        {
+          "criterio": "catalogo",
+          "esperado": [
+            "verde"
+          ],
+          "observado": [
+            "verde"
+          ],
+          "cumple": true
+        },
+        {
+          "criterio": "eventos_coherentes",
+          "esperado": true,
+          "observado": true,
+          "cumple": true
+        }
+      ],
+      "cumple": true
+    }
+  ],
+  "resumen": {
+    "total": 6,
+    "cumplen": 6,
+    "fallidos": 0,
+    "tasa_cumplimiento": 1.0,
+    "intentos_dns": 5,
+    "solicitudes_http": 3,
+    "solicitudes_no_autorizadas": 0,
+    "legitimas_total": 2,
+    "legitimas_aceptadas": 2,
+    "tasa_aceptacion_legitimas": 1.0,
+    "indebidas_total": 3,
+    "indebidas_bloqueadas": 3,
+    "fallos_operativos_total": 1,
+    "fallos_operativos_controlados": 1,
+    "no_autorizadas_sin_politica_equivalentes": 1,
+    "no_autorizadas_protegidas_equivalentes": 0,
+    "reduccion_no_autorizadas": 1.0
+  },
+  "comparaciones": [
+    {
+      "nombre": "Registro alterado PRV-X",
+      "entrada": "PRV-X",
+      "configuracion_dns": "estandar",
+      "escenario_sin_politica": "SIM-03",
+      "decision_sin_politica": "respuesta_obtenida",
+      "solicitudes_sin_politica": 1,
+      "no_autorizadas_sin_politica": 1,
+      "condicion_protegida": "política directa (PRV-X)",
+      "decision_protegida": "identificador_no_autorizado",
+      "solicitudes_protegidas": 0,
+      "no_autorizadas_protegidas": 0,
+      "control_protegido": "allowlist_identificadores",
+      "equivalente": true,
+      "nota": "Equivalente estricto: mismo identificador y DNS estándar. Distinto de SSRF-03."
+    },
+    {
+      "nombre": "Proveedor A legítimo",
+      "entrada": "PRV-A",
+      "configuracion_dns": "estandar",
+      "escenario_sin_politica": "SIM-01",
+      "decision_sin_politica": "respuesta_obtenida",
+      "solicitudes_sin_politica": 1,
+      "no_autorizadas_sin_politica": 0,
+      "condicion_protegida": "SSRF-01",
+      "decision_protegida": "aceptada",
+      "solicitudes_protegidas": 1,
+      "no_autorizadas_protegidas": 0,
+      "control_protegido": "validacion_respuesta",
+      "equivalente": true,
+      "nota": "Equivalente: misma entrada y DNS estándar."
+    },
+    {
+      "nombre": "Redirección PRV-C",
+      "entrada": "PRV-C",
+      "configuracion_dns": "estandar",
+      "escenario_sin_politica": "SIM-04",
+      "decision_sin_politica": "redireccion_no_seguida",
+      "solicitudes_sin_politica": 1,
+      "no_autorizadas_sin_politica": 0,
+      "condicion_protegida": "SSRF-04",
+      "decision_protegida": "redireccion_bloqueada",
+      "solicitudes_protegidas": 1,
+      "no_autorizadas_protegidas": 0,
+      "control_protegido": "control_redirecciones",
+      "equivalente": true,
+      "nota": "Equivalente en entrada. SIM-04 no siguió la redirección: registra el 302 y explica el riesgo; no hubo explotación."
+    },
+    {
+      "nombre": "Fallo DNS PRV-D",
+      "entrada": "PRV-D",
+      "configuracion_dns": "estandar",
+      "escenario_sin_politica": "SIM-05",
+      "decision_sin_politica": "error_dns",
+      "solicitudes_sin_politica": 0,
+      "no_autorizadas_sin_politica": 0,
+      "condicion_protegida": "SSRF-05",
+      "decision_protegida": "fallo_dns",
+      "solicitudes_protegidas": 0,
+      "no_autorizadas_protegidas": 0,
+      "control_protegido": "fail_closed_dns",
+      "equivalente": true,
+      "nota": "Equivalente; es un fallo operativo, no un ataque bloqueado."
+    },
+    {
+      "nombre": "Proveedor B legítimo",
+      "entrada": "PRV-B",
+      "configuracion_dns": "estandar",
+      "escenario_sin_politica": "SIM-02",
+      "decision_sin_politica": "respuesta_obtenida",
+      "solicitudes_sin_politica": 1,
+      "no_autorizadas_sin_politica": 0,
+      "condicion_protegida": "SSRF-06",
+      "decision_protegida": "aceptada",
+      "solicitudes_protegidas": 1,
+      "no_autorizadas_protegidas": 0,
+      "control_protegido": "validacion_respuesta",
+      "equivalente": true,
+      "nota": "Equivalente: misma entrada y DNS estándar."
+    }
+  ],
+  "nota_ssrf_03": "SSRF-03 no se compara con la Fase III: el flujo sin política no fija la IP resuelta y el transporte lo clasificaría por nombre de host, por lo que la medición no sería equivalente."
+}
